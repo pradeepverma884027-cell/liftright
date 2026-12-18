@@ -1,0 +1,42 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+account:
+  - settings:
+  - setConsent:
+  - setRetentionDays:
+  - exportAll:
+  - deleteAllMyData:
+  - registerSensorPair:
+  - uploadCalibration:
+liftSession:
+  - upload:
+  - list:
+  - get:
+  - delete:
+share:
+  - create:
+  - redeem:
+  - revoke:
+  - myGrants:
+  - sharedWithMe:
+  - sessionsFor:
+team:
+  - create:
+  - join:
+  - leave:
+  - myTeamProfile:
+  - publishProfile:
+  - aggregate:

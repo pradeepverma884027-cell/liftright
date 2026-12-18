@@ -1,0 +1,4 @@
+exception: LiftRightException
+fields:
+  code: String
+  message: String

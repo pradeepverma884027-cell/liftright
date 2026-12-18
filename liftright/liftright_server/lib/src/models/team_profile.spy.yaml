@@ -1,0 +1,9 @@
+class: TeamProfile
+fields:
+  teamId: int
+  name: String
+  version: int
+  flexion: double?
+  twist: double?
+  lateral: double?
+  speed: double?

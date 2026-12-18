@@ -1,0 +1,17 @@
+### Per-user consent and data settings. Owner is the authenticated user identifier.
+class: UserSettings
+table: user_settings
+fields:
+  ownerId: String
+  ### Consent to include this user's summaries in team aggregates (k >= 5).
+  consentAggregates: bool, default=false
+  consentResearch: bool, default=false
+  consentVersion: String?
+  consentAt: DateTime?
+  ### Sessions older than this are deleted by the retention job (B-06).
+  retentionDays: int, default=90
+  teamId: int?
+indexes:
+  user_settings_owner_idx:
+    fields: ownerId
+    unique: true

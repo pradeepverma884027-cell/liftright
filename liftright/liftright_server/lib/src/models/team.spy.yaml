@@ -1,0 +1,18 @@
+### A site/team. The admin sees aggregates only, never individuals (B-05).
+class: Team
+table: team
+fields:
+  name: String
+  adminId: String
+  joinCodeHash: String?, scope=serverOnly
+  ### Optional threshold profile published by the admin (B-07); workers must accept.
+  profileFlexion: double?
+  profileTwist: double?
+  profileLateral: double?
+  profileSpeed: double?
+  profileVersion: int, default=0
+  createdAt: DateTime
+indexes:
+  team_join_idx:
+    fields: joinCodeHash
+    unique: true

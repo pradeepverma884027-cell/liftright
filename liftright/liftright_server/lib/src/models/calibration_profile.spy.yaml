@@ -1,0 +1,21 @@
+### Calibration used by sessions (PRD §09). Client generates clientId.
+class: CalibrationProfile
+table: calibration_profile
+fields:
+  clientId: UuidValue
+  ownerId: String
+  sensorPairId: int?
+  thoraxBias: List<double>
+  pelvisBias: List<double>
+  thoraxMount: List<double>
+  pelvisMount: List<double>
+  thoraxGyroNoiseDps: double
+  pelvisGyroNoiseDps: double
+  headingResolved: bool
+  createdAt: DateTime
+indexes:
+  calibration_client_idx:
+    fields: clientId
+    unique: true
+  calibration_owner_idx:
+    fields: ownerId

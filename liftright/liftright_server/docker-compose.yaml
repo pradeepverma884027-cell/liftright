@@ -1,0 +1,30 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: liftright
+      POSTGRES_PASSWORD: "-dHKv63EBnc6UxBz3K3ct-_EXy-7NMAr"
+    volumes:
+      - liftright_data:/var/lib/postgresql/data
+
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: liftright_test
+      POSTGRES_PASSWORD: "bJy2ugeHnjsbbc8fP_QWqQIquNqKnFjl"
+    volumes:
+      - liftright_test_data:/var/lib/postgresql/data
+
+
+volumes:
+  liftright_data:
+  liftright_test_data:

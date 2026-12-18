@@ -1,0 +1,6 @@
+### Returned once when a share grant or team is created.
+class: CreatedWithCode
+fields:
+  id: int
+  code: String
+  expiresAt: DateTime?

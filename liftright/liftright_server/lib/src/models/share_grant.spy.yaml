@@ -1,0 +1,21 @@
+### Worker-controlled share with a coach/physio (B-04). Redeemed with a one-time code.
+class: ShareGrant
+table: share_grant
+fields:
+  ownerId: String
+  ### SHA-256 of the share code; the plaintext code is shown to the owner once.
+  codeHash: String?, scope=serverOnly
+  granteeId: String?
+  ### summary | sessions
+  scope: String
+  createdAt: DateTime
+  expiresAt: DateTime
+  revokedAt: DateTime?
+indexes:
+  share_grant_owner_idx:
+    fields: ownerId
+  share_grant_grantee_idx:
+    fields: granteeId
+  share_grant_code_idx:
+    fields: codeHash
+    unique: true

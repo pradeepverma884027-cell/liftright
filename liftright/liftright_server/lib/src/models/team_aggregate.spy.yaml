@@ -1,0 +1,18 @@
+### Team aggregate (B-05). Only returned when cohort >= minCohort.
+class: TeamAggregate
+fields:
+  teamId: int
+  windowDays: int
+  available: bool
+  ### Reason when not available, e.g. cohort too small.
+  reason: String?
+  cohortSize: int
+  sessionCount: int?
+  repCount: int?
+  percentWithin: double?
+  flexionFlagRate: double?
+  twistFlagRate: double?
+  lateralFlagRate: double?
+  speedFlagRate: double?
+  awkwardShare: double?
+  moderateShare: double?

@@ -1,0 +1,6 @@
+class: DataExport
+fields:
+  settings: UserSettings
+  sessions: List<LiftSession>
+  calibrations: List<CalibrationProfile>
+  grants: List<ShareGrant>

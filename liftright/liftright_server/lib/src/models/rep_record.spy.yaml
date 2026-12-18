@@ -1,0 +1,14 @@
+class: RepRecord
+table: rep_record
+fields:
+  liftSession: LiftSession?, relation(name=session_reps, onDelete=Cascade)
+  idx: int
+  startMs: int
+  durationMs: int
+  peakInclination: double
+  peakFlexion: double
+  peakTwist: double
+  peakLateral: double
+  peakSpeed: double
+  peakJerk: double
+  flags: List<String>

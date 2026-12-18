@@ -1,0 +1,34 @@
+### Session summary. Never contains raw IMU samples (PRD B-02).
+class: LiftSession
+table: lift_session
+fields:
+  ### Client-generated UUID; uploads are idempotent on this key.
+  clientId: UuidValue
+  ownerId: String
+  calibrationClientId: UuidValue?
+  startedAt: DateTime
+  endedAt: DateTime
+  ### feedback | quiet
+  mode: String
+  flexionThreshold: double
+  twistThreshold: double
+  lateralThreshold: double
+  speedThreshold: double
+  exposureNeutralSec: double
+  exposureModerateSec: double
+  exposureAwkwardSec: double
+  alertsFlexion: int
+  alertsTwist: int
+  alertsLateral: int
+  alertsSpeed: int
+  dataQualityFlags: List<String>
+  repCount: int
+  repsWithin: int
+  uploadedAt: DateTime
+  reps: List<RepRecord>?, relation(name=session_reps)
+indexes:
+  lift_session_client_idx:
+    fields: clientId
+    unique: true
+  lift_session_owner_started_idx:
+    fields: ownerId, startedAt
