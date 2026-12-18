@@ -6,16 +6,25 @@ Real-time lifting form coach: two IMUs (thorax T8, pelvis S1), deterministic sig
 
 | Path | What |
 |---|---|
-| `dist/LiftRight_PRD_v1.1.html` | **The PRD v1.1** as a single-file web report (oscilloscope workbench design), with a live scope running the real pipeline. Open it in a browser. |
-| `core/pipeline.js` | Reference implementation of the signal pipeline: calibration, 6-axis Mahony filter (no magnetometer), CH1 flexion, CH2 twist and lateral bend, CH3 speed, jerk logging, alert debounce, hysteresis and refractory period, rep detection, ISO 11226 exposure bands, NIOSH RWL. No dependencies. |
-| `core/synth.js` | Physics-based synthetic dual-IMU generator with noise, gyro bias, and mounting misalignment. Used by the tests and the live scope. |
-| `core/test/pipeline.test.js` | 13 bench tests (Tier 1 validation, PRD §11). |
-| `report/` | Report template and build script. The build inlines `core/*.js` into the HTML. |
+| `dist/LiftRight_PRD_v1.1.html` | **PRD v1.1** as a single-file web report with a live scope running the real pipeline. |
+| `core/` | JavaScript reference pipeline (`pipeline.js`), synthetic dual-IMU generator (`synth.js`) and 13 bench tests (Tier 1). |
+| `packages/liftright_core/` | **Dart port** of the pipeline used by the app: calibration, Mahony filter, channels, alerts, reps, ISO 11226 exposure, NIOSH RWL, slip detection, 10 s ring buffer, session summary, BLE protocol codec and stream pairer. 23 tests. |
+| `liftright/liftright_server/` | **Serverpod backend**: email sign-in, idempotent session upload, sharing with a coach or clinician, teams with k ≥ 5 aggregates, export, delete-all, retention. 17 integration tests. |
+| `liftright/liftright_flutter/` | **Flutter app**: onboarding with consent, pairing (BLE or built-in simulator), calibration wizard, live scope with haptic cues, rep summary and PDF/JSON export, history, NIOSH calculator, settings, optional account and sync. 13 tests. |
+| `firmware/` | **Sensor firmware** for the XIAO nRF52840 Sense, plus host-tested protocol code shared through a golden packet with the Dart decoder. |
+| `validation/` | **Tier 2 analysis tool**: repeated-measures Bland–Altman, RMSE, ICC(2,1) and rep F1 against the PRD acceptance criteria. 11 tests. |
+| `report/` | Report template and build script. |
+
+## Running
 
 ```bash
-npm test        # 13 bench tests
-npm run build   # regenerate dist/LiftRight_PRD_v1.1.html
+scripts/test_all.sh                    # every suite (SKIP_SERVER=1 to skip the Postgres-backed one)
+npm run build                          # regenerate the PRD report
+cd liftright/liftright_flutter && flutter run      # app; Pair → "Simulated sensors" works without hardware
+cd liftright/liftright_server && docker compose up -d && dart bin/main.dart --apply-migrations   # backend
 ```
+
+The app works fully offline: the backend is only needed for sign-in, sync, sharing and teams.
 
 ## Key changes from v1.0 (full register in PRD §01)
 
@@ -25,9 +34,19 @@ npm run build   # regenerate dist/LiftRight_PRD_v1.1.html
 - **G6:** Alert hygiene added, and the field pilot uses an A-B-A design with quiet mode.
 - **G8/G9:** Privacy and security threat model. Raw IMU data stays on the device, employer views require k ≥ 5, and every endpoint checks authorization.
 
-## Next build steps
+## Status: what is and isn't verified
 
-1. Port `core/pipeline.js` to a Dart package (`liftright_core`) and port the tests with it. The code is plain math with no platform calls, so it maps one-to-one.
-2. Flutter app: BLE pairing and role assignment (F-01), calibration wizard (F-02), live screen (F-03 to F-05).
-3. Serverpod: auth (B-01), idempotent summary upload (B-02), and per-endpoint authorization tests (B-03).
-4. Tier 2 lab validation against optical motion capture.
+| Part | Verified here | Not verified |
+|---|---|---|
+| Pipeline (JS and Dart) | Synthetic bench tests, JS/Dart behaviour matches | Real human motion (Tier 2) |
+| Backend | Integration tests against real Postgres: authorization (IDOR), idempotency, rate limits, k ≥ 5, retention, delete-all | Load testing, production deployment, email delivery |
+| App | Widget tests of the full simulated flow; `flutter build web` | Android/iOS builds and real BLE, haptics and the background service on devices |
+| Firmware | Protocol logic in host tests with sanitizers | Not compiled for the board (toolchain hosts unreachable) or flashed; signed OTA not done |
+| Validation | Statistics checked against textbook values; synthetic study | No real study run. Tier 2 and Tier 3 need participants and a mocap lab. |
+
+## Next steps
+
+1. Compile and flash the firmware, then work through the bring-up checklist in `firmware/README.md`.
+2. Build and run the app on Android and iOS hardware with two sensors.
+3. Run Tier 2 (n ≥ 20, optical mocap) and analyse it with `validation/tier2_analysis.py`. Adjust thresholds only from that data.
+4. Before a field pilot: signed OTA, BLE passkey pairing, production secrets and hosting for the backend.

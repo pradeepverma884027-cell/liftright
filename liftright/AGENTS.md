@@ -48,4 +48,18 @@ If the user asks you to test the app:
 
 The app is launched from `liftright_flutter/lib/driver.dart`, which starts the Flutter driver extension with text entry emulation turned off so the app stays usable by hand. To let the driver type, set `enableTextEntryEmulation: true` there and `hot_restart` the app.
 
-IMPORTANT: After building the first version of the app, update this AGENTS.md file with information about the app we're building. KEEP the info about the MCP server and the checklist. Remove this paragraph.
+## About LiftRight
+
+LiftRight is a real-time lifting-form coach. Two IMUs (thorax T8, pelvis S1) stream 100 Hz data over BLE to the app. The app runs a deterministic pipeline (no ML) and gives haptic cues for lumbar flexion, twist, side bend and bending speed. The PRD is `../dist/LiftRight_PRD_v1.1.html`.
+
+- **Signal processing** lives in `../packages/liftright_core` (pure Dart, shared). Don't duplicate math in the app or the server. Keep it in step with `../core/pipeline.js` and the golden packet in `../firmware/test/protocol_test.cpp`.
+- **Privacy rules (enforced, tested):**
+  - Raw IMU data never leaves the phone. The server stores summaries only.
+  - Every endpoint requires login and scopes rows to `session.authenticated.userIdentifier`.
+  - Team aggregates need k ≥ 5 opted-in members.
+  - Share and join codes are stored only as SHA-256 hashes.
+  - Uploads are idempotent on a client UUID.
+- **Copy rule:** never write "safe", "good lift" or "correct form". Write "within your thresholds". Never advise on load weight.
+- **Server:** endpoints are in `liftright_server/lib/src/endpoints/` (liftSession, account, share, team); guards and the rate limiter in `lib/src/util/guard.dart`; retention in `lib/src/util/retention.dart`. Integration tests are in `test/integration/liftright_test.dart`.
+- **App:** `liftright_flutter/lib/` holds `state/app_state.dart` (AppState, SessionController), `sensors/` (BLE and simulated sources), `services/` (feedback, local store, sync queue, PDF, background), `screens/` and `widgets/scope_widgets.dart`. Pairing offers "Simulated sensors", so the whole flow runs without hardware.
+- Optional endpoint parameters are nullable (`int? limit`), not defaulted, because generated test tools make defaulted parameters required.
