@@ -1,0 +1,9 @@
+name: liftright_core
+description: Deterministic dual-IMU lifting analysis (no ML). Dart port of core/pipeline.js.
+version: 1.1.0
+publish_to: none
+environment:
+  sdk: ^3.5.0
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0

@@ -1,1 +1,6 @@
 node_modules/
+.dart_tool/
+build/
+*.iml
+.flutter-plugins*
+pubspec_overrides.yaml.bak
