@@ -1,0 +1,11 @@
+{
+  "name": "liftright",
+  "version": "1.1.0",
+  "private": true,
+  "description": "LiftRight: deterministic dual-IMU lifting-form pipeline (reference implementation) and PRD web report",
+  "scripts": {
+    "test": "node --test core/test/*.test.js",
+    "build": "node report/build.mjs"
+  },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiftRight PRD v1.1 (Draft for Review)</title>
+<meta name="description" content="LiftRight: real-time lifting form coach. Dual IMU, deterministic signal processing, no ML. Product requirements, v1.1, with an evidence and security review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0D1117; --surface: #161B22; --surface-2: #21262D;
+  --text: #E6EDF3; --muted: #7D8590;
+  --accent: #39FF14; --accent-dim: rgba(57,255,20,0.15);
+  --line: #30363D; --line-strong: #484F58;
+  --warn: #FFB300; --error: #FF4D4D;
+  --ch-flex: #FF7A59; --ch-asym: #58A6FF; --ch-speed: #E3B341; --ch-rep: #3FB950;
+  --font-display: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  --font-body: 'IBM Plex Sans', 'Inter', system-ui, sans-serif, 'Noto Sans SC';
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace, 'Noto Sans Mono SC';
+  --step--1: clamp(0.72rem, 0.68rem + 0.2vw, 0.82rem);
+  --step-0: clamp(0.94rem, 0.88rem + 0.25vw, 1.05rem);
+  --step-1: clamp(1.05rem, 0.98rem + 0.3vw, 1.25rem);
+  --step-2: clamp(1.25rem, 1.15rem + 0.5vw, 1.56rem);
+  --step-3: clamp(1.56rem, 1.4rem + 0.8vw, 2.44rem);
+  --step-4: clamp(2.2rem, 1.9rem + 1.7vw, 4.2rem);
+  --measure: 72ch; --wide: 104ch; --channel-bar-w: 15ch;
+  --page-pad: max(20px, env(safe-area-inset-left, 0px));
+  --radius: 6px; --radius-sm: 3px;
+  --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+  --s3: 0.75rem; --s4: 1rem; --s6: 2rem; --s8: 3rem;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #F0F2F5; --surface: #FFFFFF; --surface-2: #E8EBEF;
+    --text: #1A1D21; --muted: #5A5F66;
+    --accent: #00A800; --accent-dim: rgba(0,168,0,0.12);
+    --line: #D0D5DD; --line-strong: #BCC2CC;
+    --warn: #A86A00; --error: #C62828;
+    --ch-flex: #C2410C; --ch-asym: #1D63C9; --ch-speed: #8A6500; --ch-rep: #1F7A34;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #F0F2F5; --surface: #FFFFFF; --surface-2: #E8EBEF;
+  --text: #1A1D21; --muted: #5A5F66;
+  --accent: #00A800; --accent-dim: rgba(0,168,0,0.12);
+  --line: #D0D5DD; --line-strong: #BCC2CC;
+  --warn: #A86A00; --error: #C62828;
+  --ch-flex: #C2410C; --ch-asym: #1D63C9; --ch-speed: #8A6500; --ch-rep: #1F7A34;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 400 var(--step-0)/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .6;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(57,255,20,0.015) 2px, rgba(57,255,20,0.015) 4px);
+  }
+}
+a { color: inherit; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+code, kbd, .mono { font-family: var(--font-mono); font-size: .9em; }
+:not(pre) > code { background: var(--surface-2); padding: .08em .35em; border-radius: var(--radius-sm); }
+.skip { position: absolute; left: -999px; top: 0; background: var(--accent); color: #000; padding: .5rem 1rem; z-index: 200; }
+.skip:focus { left: 1rem; }
+
+/* ---------- channel bar ---------- */
+.chbar {
+  position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 100;
+  width: var(--channel-bar-w); padding: .5rem 0;
+  background: var(--surface); border: 1px solid var(--line); border-left: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  animation: slideIn var(--dur, 400ms) var(--ease) both;
+}
+@keyframes slideIn { from { transform: translate(-100%, -50%); } to { transform: translate(0, -50%); } }
+.chbar ol { list-style: none; margin: 0; padding: 0; }
+.chbar a {
+  display: grid; grid-template-columns: 3.4ch 1fr; gap: .4ch; align-items: baseline;
+  padding: .32rem .8rem; text-decoration: none; color: var(--muted);
+  font: 500 var(--step--1)/1.3 var(--font-mono);
+  border-left: 3px solid transparent;
+  transition: background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+}
+.chbar a span:first-child { color: var(--line-strong); }
+.chbar a:hover { color: var(--text); }
+.chbar a[aria-current="true"] { background: var(--accent-dim); border-left-color: var(--accent); color: var(--text); }
+.chbar a[aria-current="true"] span:first-child { color: var(--accent); }
+.chbar .progress { height: 2px; margin: .5rem .8rem 0; background: var(--line); }
+.chbar .progress i { display: block; height: 100%; width: var(--p, 0%); background: var(--accent); }
+
+main { position: relative; z-index: 1; padding: 0 var(--page-pad); margin-left: var(--channel-bar-w); }
+.wrap { max-width: var(--wide); margin: 0 auto; }
+.prose { max-width: var(--measure); }
+section.ch { padding-block: var(--s8); border-top: 1px dashed var(--line); }
+.eyebrow { font: 600 var(--step--1)/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .6rem; }
+.eyebrow b { color: var(--accent); font-weight: 600; }
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h2 { font: 700 var(--step-3)/1.15 var(--font-display); letter-spacing: -.01em; margin-bottom: .6rem; }
+h3 { font: 600 var(--step-1)/1.3 var(--font-body); margin: var(--s6) 0 .6rem; }
+.lede { font-size: var(--step-1); color: var(--muted); max-width: var(--measure); margin: 0 0 var(--s6); }
+p { margin: 0 0 1rem; }
+.muted { color: var(--muted); }
+.num { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+.tag { display: inline-block; font: 600 .72rem/1 var(--font-mono); padding: .25rem .45rem; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); color: var(--muted); vertical-align: middle; white-space: nowrap; }
+.tag.p0 { border-color: var(--accent); color: var(--accent); }
+.tag.new { border-color: var(--ch-asym); color: var(--ch-asym); }
+.tag.chg { border-color: var(--warn); color: var(--warn); }
+.tag.crit { border-color: var(--error); color: var(--error); }
+.tag.hi { border-color: var(--warn); color: var(--warn); }
+.callout { border-left: 3px solid var(--accent); background: var(--accent-dim); padding: var(--s3) var(--s4); border-radius: 0 var(--radius) var(--radius) 0; margin: var(--s6) 0; max-width: var(--measure); }
+.callout.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.callout > :last-child { margin-bottom: 0; }
+.callout strong:first-child { font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: .05em; text-transform: uppercase; display: block; margin-bottom: .2rem; }
+
+/* ---------- tables ---------- */
+.tbl { width: 100%; overflow-x: auto; margin: var(--s6) 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.tbl .src { display: block; text-align: right; font: 400 var(--step--1) var(--font-mono); color: var(--muted); padding: .4rem .8rem; border-bottom: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: .6rem .8rem; border-bottom: 1px solid var(--line); }
+th { font: 600 var(--step--1)/1.3 var(--font-mono); color: var(--muted); background: var(--surface-2); letter-spacing: .02em; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tbody tr { transition: background .2s var(--ease); }
+tbody tr:hover { background: var(--accent-dim); }
+td.id, td code { white-space: nowrap; }
+td.id { font-family: var(--font-mono); color: var(--muted); }
+tr.p0 td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+tr.p2 td { opacity: .72; }
+caption { caption-side: top; text-align: left; padding: .6rem .8rem; font: 600 var(--step--1) var(--font-mono); color: var(--text); border-bottom: 1px solid var(--line); }
+
+pre { margin: var(--s6) 0; padding: var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; font: 400 var(--step--1)/1.6 var(--font-mono); }
+pre .k { color: var(--accent); }
+pre .c { color: var(--muted); }
+pre .fk { text-decoration: underline dotted var(--muted); }
+
+/* ---------- hero ---------- */
+.hero { padding-block: clamp(2.5rem, 8vh, 6rem) var(--s8); }
+.panel {
+  position: relative; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 10% 10%,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 10% 10%,
+    var(--surface);
+  background-blend-mode: normal;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  overflow: hidden;
+}
+.panel::after { content: ""; position: absolute; inset: 0; background: var(--surface); opacity: .9; z-index: 0; }
+.panel > * { position: relative; z-index: 1; }
+.hero h1 { font: 700 var(--step-4)/1.05 var(--font-display); letter-spacing: -.02em; }
+.hero h1 .cursor { display: inline-block; width: .55ch; height: .9em; background: var(--accent); vertical-align: -.08em; margin-left: .1ch; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero .sub { font: 400 var(--step-0)/1.5 var(--font-mono); color: var(--muted); margin: 1rem 0 1.25rem; }
+.badges { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: var(--s6); }
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.mcard { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; }
+.mcard .lbl { font: 600 var(--step--1)/1 var(--font-mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.mcard .lbl i { font-style: normal; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; vertical-align: 0; }
+.mcard .val { font: 700 var(--step-3)/1.1 var(--font-mono); color: var(--accent); margin: .5rem 0 .2rem; }
+.mcard .val small { font-size: .45em; color: var(--muted); font-weight: 400; }
+.mcard p { font-size: var(--step--1); color: var(--muted); margin: 0; }
+.trigger { margin-top: 1.25rem; padding: .7rem 1rem; border: 1px dashed var(--line-strong); border-radius: var(--radius); font: 500 var(--step--1)/1.6 var(--font-mono); color: var(--muted); display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.trigger b { color: var(--text); font-weight: 600; }
+
+/* ---------- layouts ---------- */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.grid-asym { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s6); align-items: start; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: var(--s6) 0; }
+.pcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; }
+.pcard h4 { margin: 0 0 .3rem; font: 600 var(--step-0)/1.3 var(--font-body); }
+.pcard .ctx { font: 500 var(--step--1) var(--font-mono); color: var(--muted); margin-bottom: .6rem; }
+.pcard p { font-size: var(--step--1); margin: 0 0 .5rem; }
+.pcard p b { color: var(--muted); font-weight: 600; font-family: var(--font-mono); font-size: .9em; }
+.sticky-split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--s6); align-items: start; }
+.sticky-split > .left { position: sticky; top: 1.5rem; display: grid; gap: .75rem; }
+.chset { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; font-size: var(--step--1); }
+.chset h4 { margin: 0 0 .5rem; font: 700 var(--step-0) var(--font-mono); display: flex; justify-content: space-between; gap: .5rem; }
+.chset dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; }
+.chset dt { color: var(--muted); font-family: var(--font-mono); }
+.chset dd { margin: 0; }
+
+.flow { list-style: none; padding: 0; margin: var(--s6) 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; counter-reset: f; }
+.flow li { counter-increment: f; flex: 1 1 140px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .8rem; font-size: var(--step--1); position: relative; }
+.flow li::before { content: counter(f, decimal-leading-zero); display: block; font: 600 var(--step--1) var(--font-mono); color: var(--accent); margin-bottom: .2rem; }
+.flow li b { display: block; font-size: var(--step-0); }
+
+.nfr { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: var(--s6) 0; }
+.nfr .mcard .val { font-size: var(--step-2); }
+
+hr.channel-divider { border: 0; height: 1px; background: linear-gradient(90deg, var(--accent) 0 8%, var(--line) 8% 100%); margin: var(--s8) 0; }
+
+/* ---------- live scope ---------- */
+.scope { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; margin: var(--s6) 0; }
+.scope-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); font: 500 var(--step--1) var(--font-mono); color: var(--muted); }
+.scope-head output { color: var(--text); }
+.scope canvas { display: block; width: 100%; height: 340px; background: var(--bg); }
+.scope-ctl { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: .8rem 1rem; border-top: 1px solid var(--line); align-items: center; font-size: var(--step--1); }
+.scope-ctl fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
+.scope-ctl legend { float: left; margin-right: .5rem; font-family: var(--font-mono); color: var(--muted); }
+.scope-ctl button, .scope-ctl label.tg {
+  font: 500 var(--step--1) var(--font-mono); background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: .35rem .6rem; cursor: pointer;
+}
+.scope-ctl button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
+.leds { display: flex; gap: .5rem; flex-wrap: wrap; }
+.led { font: 600 .72rem var(--font-mono); padding: .25rem .5rem; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); color: var(--muted); transition: background .12s, color .12s; }
+.led.on { background: var(--error); border-color: var(--error); color: #fff; }
+.replog { font: 400 var(--step--1)/1.5 var(--font-mono); color: var(--muted); padding: .6rem 1rem; border-top: 1px solid var(--line); max-height: 8.5rem; overflow-y: auto; }
+.replog div b { color: var(--text); }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .9rem; margin: .5rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+.refs { font-size: var(--step--1); padding-left: 1.4rem; }
+.refs li { margin-bottom: .45rem; }
+footer { padding: var(--s8) 0; color: var(--muted); font-size: var(--step--1); border-top: 1px solid var(--line); }
+
+@media (max-width: 1100px) { .sticky-split, .grid-asym, .grid2 { grid-template-columns: minmax(0, 1fr); } .sticky-split > .left { position: static; } }
+@media (max-width: 768px) {
+  .chbar { top: 0; transform: none; width: 100%; border-radius: 0; border: 0; border-bottom: 1px solid var(--line); padding: 0; position: sticky; animation: none; }
+  .chbar ol { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .chbar a { grid-template-columns: auto; white-space: nowrap; padding: .6rem .7rem; border-left: 0; border-bottom: 2px solid transparent; }
+  .chbar a[aria-current="true"] { border-bottom-color: var(--accent); }
+  .chbar a span:last-child { display: none; }
+  .chbar .progress { margin: 0; }
+  main { margin-left: 0; }
+  .cards3 { grid-template-columns: 1fr; }
+  .scope canvas { height: 300px; }
+  .tbl table { min-width: 620px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+}
+@media print { .chbar, .scope-ctl, .skip { display: none; } main { margin: 0; } body::before { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#ch-00">Skip to content</a>
+
+<nav class="chbar" aria-label="Sections">
+  <ol>
+    <li><a href="#ch-00"><span>00</span><span>Overview</span></a></li>
+    <li><a href="#ch-01"><span>01</span><span>Review</span></a></li>
+    <li><a href="#ch-02"><span>02</span><span>Problem</span></a></li>
+    <li><a href="#ch-03"><span>03</span><span>Users</span></a></li>
+    <li><a href="#ch-04"><span>04</span><span>Sensors</span></a></li>
+    <li><a href="#ch-05"><span>05</span><span>Live scope</span></a></li>
+    <li><a href="#ch-06"><span>06</span><span>Func. reqs</span></a></li>
+    <li><a href="#ch-07"><span>07</span><span>Non-func.</span></a></li>
+    <li><a href="#ch-08"><span>08</span><span>UX / UI</span></a></li>
+    <li><a href="#ch-09"><span>09</span><span>Data model</span></a></li>
+    <li><a href="#ch-10"><span>10</span><span>Trust</span></a></li>
+    <li><a href="#ch-11"><span>11</span><span>Validation</span></a></li>
+    <li><a href="#ch-12"><span>12</span><span>Risks · refs</span></a></li>
+  </ol>
+  <div class="progress" aria-hidden="true"><i></i></div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<!-- ===================== 00 FIRST SCREEN ===================== -->
+<section class="hero" id="ch-00" aria-labelledby="t-title">
+  <div class="panel">
+    <p class="eyebrow"><b>CH00</b> · Product requirements document</p>
+    <h1 id="t-title" data-type="LiftRight PRD">LiftRight PRD</h1>
+    <p class="sub">Real-time lifting form coach · Dual IMU · Deterministic signal processing · No ML</p>
+    <div class="badges">
+      <span class="tag p0">v1.1</span>
+      <span class="tag chg">Draft for Review</span>
+      <span class="tag">2026-12-18</span>
+      <span class="tag new">Supersedes v1.0</span>
+    </div>
+    <div class="cards3">
+      <div class="mcard">
+        <div class="lbl"><i style="background:var(--ch-flex)"></i>CH1 · Flexion</div>
+        <div class="val">30° <small>lumbar · ±3° target</small></div>
+        <p>Thorax pitch minus pelvis pitch, both measured against gravity. Default coaching threshold, configurable.</p>
+      </div>
+      <div class="mcard">
+        <div class="lbl"><i style="background:var(--ch-asym)"></i>CH2 · Asymmetry</div>
+        <div class="val">15° / 10° <small>twist ±5° · side ±3°</small></div>
+        <p>v1.0 said 10° at ±2°, which a 6-axis IMU in a factory can't reliably measure. See <a href="#g4">G4</a>.</p>
+      </div>
+      <div class="mcard">
+        <div class="lbl"><i style="background:var(--ch-speed)"></i>CH3 · Speed</div>
+        <div class="val">90°/s <small>provisional</small></div>
+        <p>Trunk angular velocity replaces jerk as the alert channel. Jerk is still logged. See <a href="#g5">G5</a>.</p>
+      </div>
+    </div>
+    <div class="trigger" aria-label="Default trigger settings">
+      <span>TRIG ▸</span>
+      <span><b>Flexion</b> &gt; 30° for ≥200 ms</span>
+      <span><b>Twist</b> &gt; 15° · <b>Side</b> &gt; 10°</span>
+      <span><b>Speed</b> &gt; 90°/s</span>
+      <span>hyst 10% · refractory 2 s</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 01 REVIEW ===================== -->
+<section class="ch" id="ch-01" aria-labelledby="h-01">
+  <p class="eyebrow"><b>CH01</b> · Review of v1.0</p>
+  <h2 id="h-01">What changed and why</h2>
+  <p class="lede">We checked v1.0 against published evidence, sensor physics, and the privacy and security exposure of a worker-worn device. We found 16 gaps. Four of them would sink the product with a judge, a safety manager, or a regulator, so they are fixed first.</p>
+
+  <div class="callout">
+    <strong>Key judgment</strong>
+    <p>LiftRight should present itself as a <em>movement-exposure coach</em>, not an injury-prevention device. Good evidence that lumbar flexion during lifting causes back pain doesn't exist (G1). Good evidence that IMUs can measure trunk posture does. So we sell the measurement, the awareness, and the reduction in exposure, and we test the behavior change in a pilot.</p>
+  </div>
+
+  <div class="tbl" role="region" aria-label="Gap register" tabindex="0">
+    <span class="src">Severity: Critical · High · Medium</span>
+    <table>
+      <thead><tr><th>ID</th><th>Gap in v1.0</th><th>Sev.</th><th>Fix in v1.1</th><th>§</th></tr></thead>
+      <tbody>
+        <tr class="p0"><td class="id">G1</td><td>The causal claim "flexion → back injury" has weak support. A meta-analysis found low-quality evidence that lumbar flexion during lifting is <em>not</em> a risk factor for low back pain [R3].</td><td><span class="tag crit">Crit</span></td><td>Reposition as exposure monitoring and coaching. No diagnostic or injury-prevention claims. Primary outcome changes to measured reduction in exposure.</td><td><a href="#ch-02">02</a></td></tr>
+        <tr class="p0" id="g2"><td class="id">G2</td><td>"$13.4B" had no edition or year. "2 weeks" and "1:10" had no source.</td><td><span class="tag hi">High</span></td><td>Replaced with the latest Liberty Mutual WSI figure, edition and data year cited [R1]. Unsourced figures are marked <code>[source needed]</code> until verified.</td><td><a href="#ch-02">02</a></td></tr>
+        <tr class="p0"><td class="id">G3</td><td>30° threshold had no stated basis. It wasn't clear whether it meant trunk inclination or lumbar flexion.</td><td><span class="tag hi">High</span></td><td>Defined precisely: CH1 is lumbar (thoraco-pelvic) flexion. Trunk inclination is logged separately in ISO 11226 bands (0–20°, 20–60°, &gt;60°) [R5]. Every threshold has a provenance row.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr class="p0" id="g4"><td class="id">G4</td><td>"Asymmetry ±2°" needs heading. Magnetometers are distorted near steel racking and machinery, and transverse-plane errors up to ~8° RMSE are reported [R6].</td><td><span class="tag crit">Crit</span></td><td>No magnetometer. Twist is the gyro-integrated difference in vertical rotation rate between thorax and pelvis, re-zeroed during still upright stance. Lateral bend is measured against gravity. Targets are honest: twist ±5°, side ±3°.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr class="p0" id="g5"><td class="id">G5</td><td>Jerk &gt; 50 m/s³ has no validated injury link, and differentiating noisy accelerometer data twice amplifies noise.</td><td><span class="tag hi">High</span></td><td>CH3 becomes trunk sagittal velocity, read directly from the gyro. Velocity and acceleration of trunk motion are known lifting-risk factors [R7][R8]. Jerk is filtered (6 Hz Butterworth), logged, and doesn't alert by default.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr id="g6"><td class="id">G6</td><td>Assumes feedback changes behavior. A 6-week field study found no early change in posture [R4]. Alarm fatigue isn't addressed.</td><td><span class="tag hi">High</span></td><td>Alerts are debounced (200 ms), use 10% hysteresis and a 2 s refractory period, and are summarized per rep. The pilot is A-B-A (baseline, feedback, washout), with behavior change as the primary outcome.</td><td><a href="#ch-11">11</a></td></tr>
+        <tr><td class="id">G7</td><td>The calibration wizard was unspecified. Sensor mounting errors, slip, and heading misalignment were ignored.</td><td><span class="tag hi">High</span></td><td>Two-step calibration: still stance (bias and tilt), then a slow bend (heading). Quality gates. Slip detection re-prompts calibration.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr id="g8"><td class="id">G8</td><td>Worker surveillance and consent weren't addressed. Posture data is health-adjacent (GDPR Art. 9 risk).</td><td><span class="tag crit">Crit</span></td><td>Processing happens on the device. Raw IMU data never leaves the phone. Employers see only team aggregates (k ≥ 5). Workers own their data and must opt in. Data isn't used for discipline.</td><td><a href="#ch-10">10</a></td></tr>
+        <tr><td class="id">G9</td><td>No security model for BLE, the Serverpod API, or tokens.</td><td><span class="tag hi">High</span></td><td>Threat model: LE Secure Connections pairing, per-user authorization on every endpoint (no IDOR), TLS 1.3, secure token storage, signed firmware.</td><td><a href="#ch-10">10</a></td></tr>
+        <tr><td class="id">G10</td><td>False reassurance: "no alert" reads as "safe".</td><td><span class="tag hi">High</span></td><td>UI copy rule: never "safe" or "good lift", only "within your thresholds". The app never comments on load weight.</td><td><a href="#ch-08">08</a></td></tr>
+        <tr><td class="id">G11</td><td>Cites NIOSH but can't measure load, so the Lifting Index can't be computed.</td><td><span class="tag">Med</span></td><td>NIOSH RLE becomes an optional calculator. The user enters load and geometry, and the measured twist angle feeds the asymmetry multiplier. Labeled as an estimate.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr><td class="id">G12</td><td>"Rep" wasn't defined.</td><td><span class="tag">Med</span></td><td>Defined as a state machine on inclination (start &gt;15°, end &lt;10°, ≥600 ms).</td><td><a href="#ch-04">04</a></td></tr>
+        <tr><td class="id">G13</td><td>Validation protocol was missing, and v1.0 said so itself.</td><td><span class="tag hi">High</span></td><td>Three tiers: synthetic bench (built, 13 passing tests), lab vs optical mocap (Bland–Altman, n ≥ 20), field pilot.</td><td><a href="#ch-11">11</a></td></tr>
+        <tr><td class="id">G14</td><td>Latency and battery targets had no budget breakdown.</td><td><span class="tag">Med</span></td><td>End-to-end budget: ≤150 ms from sensor sample to haptic, itemized.</td><td><a href="#ch-07">07</a></td></tr>
+        <tr><td class="id">G15</td><td>Audio feedback is masked by ear protection and noise. Visual feedback conflicts with tasks that need eyes on the work [R9].</td><td><span class="tag">Med</span></td><td>Haptic first, audio optional, and visual only in the post-rep summary.</td><td><a href="#ch-08">08</a></td></tr>
+        <tr><td class="id">G16</td><td>Offline sync conflicts and data retention weren't specified.</td><td><span class="tag">Med</span></td><td>Append-only session log with client UUIDs and idempotent upload. 90-day default retention, configurable by the user.</td><td><a href="#ch-06">06</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===================== 02 PROBLEM ===================== -->
+<section class="ch" id="ch-02" aria-labelledby="h-02">
+  <p class="eyebrow"><b>CH02</b> · Problem statement</p>
+  <h2 id="h-02">Manual handling is the costliest workplace injury, and nobody sees the movement</h2>
+  <div class="grid-asym">
+    <div class="prose">
+      <p>Overexertion involving outside sources (lifting, pushing, pulling, carrying, holding) ranks first among causes of serious nonfatal workplace injury in every edition of the Liberty Mutual Workplace Safety Index. The 2026 index, covering 2023 data, puts it at <span class="num">$13.07B</span> a year in direct U.S. workers' compensation costs [R1].</p>
+      <p>Safety teams rely on training, posters, and occasional observational audits. A Cochrane review found that manual-handling advice and training alone do not prevent back pain [R2]. Audits sample minutes out of a shift. A wearable logs posture all shift, and a 2020 warehouse study found workers spent 5.1% of their working time at 30–60° trunk flexion and 2.3% at 60–90° [R10].</p>
+      <p>The opportunity is <strong>measurement and in-the-moment awareness</strong> that costs about as much as a pair of safety boots, and doesn't need a camera, the cloud, or a black-box model.</p>
+      <div class="callout warn">
+        <strong>Evidence boundary (G1)</strong>
+        <p>The link between lumbar flexion during lifting and back pain is contested [R3]. LiftRight measures and coaches movement exposure. It does not diagnose, predict injury, or certify a lift as safe.</p>
+      </div>
+    </div>
+    <div class="tbl" role="region" aria-label="Why existing solutions fall short" tabindex="0">
+      <span class="src">Source: PRD §1, expanded in v1.1</span>
+      <table>
+        <thead><tr><th>Solution</th><th>Limitation</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Training / "lift with your legs"</td><td>Knowledge isn't behavior, and the effect fades.</td><td>Cochrane review: no effect on back pain [R2]</td></tr>
+          <tr><td>Observational audits (RULA/REBA)</td><td>Snapshots, observer bias, labor cost.</td><td>Continuous IMU logging shows the exposure audits miss [R10]</td></tr>
+          <tr><td>Camera / CV systems</td><td>Occlusion, privacy, ML opacity, fixed location.</td><td>A design trade-off, not a study</td></tr>
+          <tr><td>Single-IMU posture wearables</td><td>Can't tell a hip hinge from a rounded back, and can't measure twist.</td><td>One sensor measures inclination only (§04)</td></tr>
+          <tr><td>Back belts / exoskeletons</td><td>Expensive, mixed evidence, no feedback.</td><td>Not in scope for v1.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="muted" style="font-size:var(--step--1)">v1.0 figures "2 weeks" and "1:10" have no source and are left out until one is found <code>[source needed]</code>. The v1.0 figure "$13.4B" is replaced by the cited value above.</p>
+</section>
+
+<!-- ===================== 03 USERS ===================== -->
+<section class="ch" id="ch-03" aria-labelledby="h-03">
+  <p class="eyebrow"><b>CH03</b> · Target users and use cases</p>
+  <h2 id="h-03">Four personas, one rule: the worker owns the data</h2>
+  <div class="gallery">
+    <article class="pcard"><h4>📦 Warehouse picker</h4><div class="ctx">8–10 h shifts · 300+ lifts/day</div><p><b>Pain</b> Repetitive floor-level picks, twisting into totes.</p><p><b>Needs</b> Quiet haptic cue, no phone handling, works offline in the aisle.</p></article>
+    <article class="pcard"><h4>🏋️ Strength athlete / coach</h4><div class="ctx">Training sessions · deadlift, clean</div><p><b>Pain</b> Can't see their own spine position under load.</p><p><b>Needs</b> Per-rep numbers, configurable thresholds, export.</p></article>
+    <article class="pcard"><h4>🏭 EHS / safety manager</h4><div class="ctx">Site-level · 20–500 workers</div><p><b>Pain</b> No objective exposure data between audits.</p><p><b>Needs</b> Team-level trends only. Can't see individuals (k ≥ 5).</p></article>
+    <article class="pcard"><h4>🏥 Physiotherapist</h4><div class="ctx">Return-to-work programs</div><p><b>Pain</b> Has no record of how the patient moves at work.</p><p><b>Needs</b> Patient-shared session reports, with consent per share.</p></article>
+  </div>
+  <h3>Core use-case flow</h3>
+  <ol class="flow" aria-label="Core use-case flow">
+    <li><b>Wear</b>Clip sensors at T8 and S1</li>
+    <li><b>Pair</b>BLE, Secure Connections</li>
+    <li><b>Calibrate</b>Stand 3 s, slow bend</li>
+    <li><b>Work / train</b>Haptic cue on threshold</li>
+    <li><b>Review</b>Per-rep summary and exposure bands</li>
+    <li><b>Share (opt-in)</b>Coach, physio, or team aggregate</li>
+  </ol>
+  <details><summary>Out of scope / contraindications (new)</summary>
+    <p>Diagnosis or treatment of back pain. Recommendations about how much load to lift. Use as the only control in a safety program. Users with pacemakers should check whether vibration motors and BLE are acceptable for their device. Users within the first 6 weeks after spinal surgery should use it only with clinician sign-off.</p>
+  </details>
+</section>
+
+<!-- ===================== 04 SENSOR STRATEGY ===================== -->
+<section class="ch" id="ch-04" aria-labelledby="h-04">
+  <p class="eyebrow"><b>CH04</b> · Sensor strategy (core)</p>
+  <h2 id="h-04">Two IMUs, gravity as the reference, and no model to trust</h2>
+  <p class="lede">Every number LiftRight shows comes from a closed-form calculation on raw samples. You can replay any alert from the log and get the same answer.</p>
+
+  <div class="sticky-split">
+    <div class="left" aria-label="Channel settings">
+      <div class="chset" style="border-left:3px solid var(--ch-flex)">
+        <h4><span>CH1 Flexion</span><span class="num">30°</span></h4>
+        <dl><dt>Sensors</dt><dd>Thorax + pelvis</dd><dt>Calc</dt><dd>θ<sub>thorax</sub> − θ<sub>pelvis</sub></dd><dt>Accuracy</dt><dd>±3° (sim: 1.8° max)</dd><dt>Config</dt><dd>15–60°, per user</dd></dl>
+      </div>
+      <div class="chset" style="border-left:3px solid var(--ch-asym)">
+        <h4><span>CH2 Asymmetry</span><span class="num">15° / 10°</span></h4>
+        <dl><dt>Sensors</dt><dd>Thorax + pelvis gyro</dd><dt>Calc</dt><dd>∫(ω<sub>z,T</sub> − ω<sub>z,P</sub>)dt · φ<sub>T</sub> − φ<sub>P</sub></dd><dt>Accuracy</dt><dd>twist ±5° · side ±3°</dd><dt>Config</dt><dd>twist 10–30°, side 5–20°</dd></dl>
+      </div>
+      <div class="chset" style="border-left:3px solid var(--ch-speed)">
+        <h4><span>CH3 Speed</span><span class="num">90°/s</span></h4>
+        <dl><dt>Sensors</dt><dd>Thorax gyro (y)</dd><dt>Calc</dt><dd>ω<sub>y,T</sub> while inclination &gt; 15°</dd><dt>Status</dt><dd>Provisional. Set from pilot baseline (P90)</dd><dt>Logged</dt><dd>Jerk (6 Hz LP), no alert</dd></dl>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">4.1 Placement</h3>
+      <p>Thorax sensor over the T8 spinous process. Pelvis sensor over S1 or the sacrum, on a belt clip. Two sensors are the minimum that can tell a <em>hip hinge</em> (pelvis rotates, lumbar stays neutral) from a <em>stoop</em> (lumbar rounds). One sensor can't, and that's the gap in single-IMU products.</p>
+
+      <h3>4.2 Pipeline (per sample, 100 Hz)</h3>
+<pre><span class="c">// 1. calibration (once per session)</span>
+bias   = mean(gyro_static)                       <span class="c">// ≥ 3 s, quality-gated</span>
+mount  = R(tilt: a_static → +z) · R(heading: bend axis → +y)
+<span class="c">// 2. orientation, 6-axis Mahony filter, no magnetometer</span>
+e      = â × v̂(q)          <span class="c">// skipped when |‖a‖−g|/g &gt; 0.08 (dynamic)</span>
+q      ← q + ½ q ⊗ (ω + Kp·e + Ki∫e) Δt   <span class="c">// Kp = 1.0, Ki = 0.05</span>
+<span class="c">// 3. channels</span>
+<span class="k">flexion</span>  = pitch(q_T) − pitch(q_P)
+<span class="k">lateral</span>  = roll(q_T)  − roll(q_P)
+<span class="k">twist</span>   += (v̂(q_T)·ω_T − v̂(q_P)·ω_P) Δt   <span class="c">// relaxes to 0 when still &amp; upright</span>
+<span class="k">speed</span>    = ω_T,y
+jerk     = LP₆(‖d/dt LP₆(a_T)‖)                <span class="c">// logged only</span>
+<span class="c">// 4. alert hygiene, per channel</span>
+fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s</pre>
+
+      <h3>4.3 Why no ML</h3>
+      <p>With two rigid segments and gravity, the physics is well defined. A learned model would add a training-data dependency, risk of bias across body types, and outputs nobody can explain, and it would gain no accuracy on a quantity we can compute directly. Being deterministic also makes the system testable. The synthetic test suite in §11 checks every channel against ground truth.</p>
+
+      <h3>4.4 Why no magnetometer (G4)</h3>
+      <p>Heading from a magnetometer fails next to steel racking, forklifts, and motors [R6]. LiftRight computes only <em>relative</em> twist between two sensors over a single lift lasting a few seconds. Gyro drift over a few seconds is small (≈1°/s residual bias leaves under 3° error across a 2.5 s lift), and twist relaxes to zero whenever the worker stands still and upright. <strong>Assumption:</strong> neutral stance means zero twist. We log violations of this assumption (twist that persists while still) as a data-quality flag.</p>
+
+      <h3>4.5 Rep definition (G12)</h3>
+      <p>A rep starts when trunk inclination rises above <code>15°</code> and ends when it falls below <code>10°</code>. Excursions shorter than <code>600 ms</code> are ignored. Each rep records peak flexion, twist, lateral bend, speed, and jerk, plus which channels fired.</p>
+
+      <h3>4.6 Threshold provenance (G3)</h3>
+    </div>
+  </div>
+
+  <div class="tbl" role="region" aria-label="Threshold provenance" tabindex="0">
+    <span class="src">Every default is configurable. "Provisional" means a pilot must confirm it.</span>
+    <table>
+      <thead><tr><th>Parameter</th><th>Default</th><th>Basis</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Lumbar flexion alert</td><td class="num">30°</td><td>Kept from v1.0 as a coaching cue toward a hip hinge. Not an injury cut-off (G1).</td><td><span class="tag chg">Provisional</span></td></tr>
+        <tr><td>Trunk inclination bands</td><td class="num">20° / 60°</td><td>ISO 11226 static posture bands: neutral, moderate, awkward [R5]. Applied to dynamic lifting as an approximation.</td><td><span class="tag p0">Standard</span></td></tr>
+        <tr><td>Lateral bend alert</td><td class="num">10°</td><td>ISO 11226-derived neutral band of ±10° [R5].</td><td><span class="tag p0">Standard</span></td></tr>
+        <tr><td>Axial twist alert</td><td class="num">15°</td><td>v1.0 used 10°, which is too close to the ±5° measurement uncertainty and would cause false alarms. NIOSH treats any asymmetry as reducing the recommended weight limit (AM = 1 − 0.0032A) [R11].</td><td><span class="tag chg">Provisional</span></td></tr>
+        <tr><td>Sagittal speed alert</td><td class="num">90°/s</td><td>Trunk velocity is a known risk factor [R7][R8], but no universal cut-off exists. Re-base at each site to the P90 of a 1-week no-feedback baseline.</td><td><span class="tag chg">Provisional</span></td></tr>
+        <tr><td>Jerk</td><td class="num">50 m/s³</td><td>Kept from v1.0 for logging only. No validated injury threshold exists (G5).</td><td><span class="tag">Log only</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.7 NIOSH Revised Lifting Equation: optional calculator (G11)</h3>
+  <p class="prose">The NIOSH equation needs the load weight, which IMUs can't measure. LiftRight offers it as an optional calculator. The user enters load, horizontal distance H, vertical height V, and travel distance D. The <em>measured</em> twist angle feeds the asymmetry multiplier. RWL = 23 kg · HM · VM · DM · AM · FM · CM, and LI = load / RWL. An LI above 1 is labeled as elevated exposure and is never called unsafe or safe [R11].</p>
+</section>
+
+<!-- ===================== 05 LIVE SCOPE ===================== -->
+<section class="ch" id="ch-05" aria-labelledby="h-05">
+  <p class="eyebrow"><b>CH05</b> · Live scope</p>
+  <h2 id="h-05">The real pipeline, running in this page</h2>
+  <p class="lede">This page runs the same <code>pipeline.js</code> that the tests exercise. Pick a lift style to stream synthetic 100 Hz dual-IMU data, with noise and gyro bias, through calibration, filtering, channel thresholds, and rep detection.</p>
+  <div class="scope" id="scope">
+    <div class="scope-head">
+      <span>CH1 <span style="color:var(--ch-flex)">■</span> flexion · CH2 <span style="color:var(--ch-asym)">■</span> twist <span style="color:var(--ch-asym);opacity:.6">■</span> side · CH3 <span style="color:var(--ch-speed)">■</span> speed ÷2 · <span style="color:var(--accent)">- -</span> thresholds</span>
+      <span>reps <output id="sc-reps">0</output> · alerts <output id="sc-alerts">0</output> · cal <output id="sc-cal">—</output></span>
+    </div>
+    <canvas id="sc-canvas" role="img" aria-label="Scrolling plot of flexion, twist, lateral bend and speed with threshold lines"></canvas>
+    <div class="scope-ctl">
+      <fieldset><legend>Lift</legend>
+        <button type="button" data-style="hinge" aria-pressed="true">Hip hinge</button>
+        <button type="button" data-style="stoop" aria-pressed="false">Stoop</button>
+        <button type="button" data-style="twist" aria-pressed="false">Twist</button>
+        <button type="button" data-style="fast" aria-pressed="false">Fast</button>
+        <button type="button" data-style="mixed" aria-pressed="false">Mixed shift</button>
+      </fieldset>
+      <label class="tg"><input type="checkbox" id="sc-bias" checked> gyro bias ≈1°/s</label>
+      <button type="button" id="sc-pause" aria-pressed="false">Pause</button>
+      <div class="leds" aria-live="polite">
+        <span class="led" data-ch="flexion">FLEX</span><span class="led" data-ch="twist">TWIST</span><span class="led" data-ch="lateral">SIDE</span><span class="led" data-ch="speed">SPEED</span>
+      </div>
+    </div>
+    <div class="replog" id="sc-log" aria-live="polite"><div>Rep log appears here.</div></div>
+    <noscript><p style="padding:1rem">The live scope needs JavaScript. The rest of the document works without it.</p></noscript>
+  </div>
+</section>
+
+<!-- ===================== 06 FUNCTIONAL ===================== -->
+<section class="ch" id="ch-06" aria-labelledby="h-06">
+  <p class="eyebrow"><b>CH06</b> · Functional requirements</p>
+  <h2 id="h-06">What it must do</h2>
+  <p class="lede">P0 = must ship for the demo · P1 = MVP · P2 = later. <span class="tag new">new</span> and <span class="tag chg">changed</span> mark changes from v1.0.</p>
+
+  <div class="tbl" role="region" aria-label="Session flow requirements" tabindex="0">
+    <table><caption>F · Session flow (Flutter client)</caption>
+      <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr class="p0"><td class="id">F-01</td><td>Pair 2 sensors over BLE with LE Secure Connections. Assign thorax and pelvis roles, confirmed by a tap-to-blink test. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-02</td><td>Calibration wizard: 3 s still stance, then a slow forward bend. Fail and retry if accel error is ≥5% or gyro noise is ≥3°/s. <span class="tag new">new</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-03</td><td>Compute CH1–CH3 on the device at 100 Hz using the §04 pipeline.</td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-04</td><td>Haptic cue within 150 ms of a threshold crossing (after debounce). One distinct pattern per channel.</td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-05</td><td>Detect and count reps (§4.5).</td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">F-06</td><td>Slip detection: if pelvis or thorax tilt while still and upright drifts more than 8° from calibration, prompt recalibration. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">F-07</td><td>Keep running with the screen locked (foreground service on Android, background BLE mode on iOS).</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">F-08</td><td>Raw-sample ring buffer (last 10 s) attached to each alert for on-device replay. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+      </tbody></table>
+  </div>
+
+  <div class="tbl" role="region" aria-label="Summary requirements" tabindex="0">
+    <table><caption>R · Session summary</caption>
+      <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr class="p0"><td class="id">R-01</td><td>Per-session: rep count, % of reps within thresholds, alerts per channel, time in ISO inclination bands. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">R-02</td><td>Per-rep peaks table and sparkline.</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">R-03</td><td>Trend across sessions, measured against the user's own baseline, not other workers. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">R-04</td><td>Optional NIOSH RLE calculator using the measured twist (§4.7).</td><td><span class="tag">P1</span></td></tr>
+        <tr class="p2"><td class="id">R-05</td><td>PDF export for a physio, generated on the device.</td><td><span class="tag">P2</span></td></tr>
+      </tbody></table>
+  </div>
+
+  <div class="tbl" role="region" aria-label="Backend requirements" tabindex="0">
+    <table><caption>B · Backend (Serverpod)</caption>
+      <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr class="p0"><td class="id">B-01</td><td>Email or passkey auth through Serverpod auth module. Short-lived access token and rotating refresh token. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">B-02</td><td>Idempotent upload of session and rep summaries, keyed by a client UUID. <strong>No raw IMU data.</strong> <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">B-03</td><td>Every endpoint checks <code>session.userId == authUser.id</code>, or that a valid share grant exists. <span class="tag new">new</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">B-04</td><td>Share grants (coach or physio): scoped, expiring, revocable by the worker. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">B-05</td><td>Team aggregate endpoint. Returns data only if the cohort has at least 5 consenting users. No per-person rows. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">B-06</td><td>Retention job: delete after 90 days by default. Account deletion cascades within 30 days. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr class="p2"><td class="id">B-07</td><td>Remote threshold profiles per site, signed by an admin and applied only after the worker accepts.</td><td><span class="tag">P2</span></td></tr>
+      </tbody></table>
+  </div>
+
+  <div class="tbl" role="region" aria-label="Settings requirements" tabindex="0">
+    <table><caption>S · Settings</caption>
+      <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr class="p0"><td class="id">S-01</td><td>Per-channel enable/disable and threshold sliders within safe ranges (§04).</td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">S-02</td><td>Feedback mode: haptic (default), audio, or both. Intensity setting.</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">S-03</td><td>"Quiet mode": collect data without cues, used for the baseline phase of the pilot. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">S-04</td><td>Data controls: export, delete all, manage share grants, and leave team aggregates. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr class="p2"><td class="id">S-05</td><td>Language and units (°, imperial or metric for the NIOSH calculator).</td><td><span class="tag">P2</span></td></tr>
+      </tbody></table>
+  </div>
+</section>
+
+<!-- ===================== 07 NFR ===================== -->
+<section class="ch" id="ch-07" aria-labelledby="h-07">
+  <p class="eyebrow"><b>CH07</b> · Non-functional requirements</p>
+  <h2 id="h-07">Budgets, not adjectives</h2>
+  <div class="nfr">
+    <div class="mcard"><div class="lbl">Latency</div><div class="val">≤150 ms</div><p>From sample to haptic: BLE interval 15 ms + buffer 20 ms + compute &lt;5 ms + debounce 200 ms (by design, excluded) + vibration motor rise ≈50 ms. Measured with a high-speed camera and an LED.</p></div>
+    <div class="mcard"><div class="lbl">Battery</div><div class="val">≥10 h</div><p>Sensor at 100 Hz for a full shift. Phone drain ≤15% per 8 h with the screen off.</p></div>
+    <div class="mcard"><div class="lbl">Accuracy</div><div class="val">±3° / ±5°</div><p>Flexion and side ±3°, twist ±5°, as 95% limits of agreement against optical mocap (§11).</p></div>
+    <div class="mcard"><div class="lbl">Privacy</div><div class="val">0 raw</div><p>No raw IMU data off the device. Server holds summaries only. Team views k ≥ 5.</p></div>
+    <div class="mcard"><div class="lbl">Platform</div><div class="val">iOS 16+ / Android 10+</div><p>Flutter. BLE 5.0 sensors with 6-axis IMU (accel ±8 g, gyro ±2000°/s).</p></div>
+    <div class="mcard"><div class="lbl">Offline</div><div class="val">100%</div><p>Full session and feedback with no network. Queued sync with retry and backoff.</p></div>
+  </div>
+</section>
+
+<!-- ===================== 08 UX ===================== -->
+<section class="ch" id="ch-08" aria-labelledby="h-08">
+  <p class="eyebrow"><b>CH08</b> · UX / UI</p>
+  <h2 id="h-08">Five screens, haptics first</h2>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Screens</h3>
+      <ol class="flow" style="flex-direction:column">
+        <li><b>Pair</b>Two sensor tiles; tap to blink and confirm role</li>
+        <li><b>Calibrate</b>Animated stance guide, quality meter, retry</li>
+        <li><b>Live</b>Three channel bars, rep counter, big Stop button</li>
+        <li><b>Summary</b>Reps, channel hits, ISO bands, NIOSH calculator</li>
+        <li><b>History & Settings</b>Trends against own baseline, thresholds, data controls</li>
+      </ol>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Feedback matrix</h3>
+      <div class="tbl" role="region" aria-label="Feedback matrix" tabindex="0" style="margin-top:0">
+        <span class="src">PRD §6, revised (G15)</span>
+        <table>
+          <thead><tr><th>Trigger</th><th>Haptic</th><th>Audio (opt.)</th><th>Visual</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--ch-flex)">■ Flexion</td><td>1 long (400 ms)</td><td>Low tone</td><td>CH1 bar red</td></tr>
+            <tr><td style="color:var(--ch-asym)">■ Asymmetry</td><td>2 short</td><td>Mid double</td><td>CH2 bar red</td></tr>
+            <tr><td style="color:var(--ch-speed)">■ Speed</td><td>3 rapid</td><td>High tick</td><td>CH3 bar red</td></tr>
+            <tr><td style="color:var(--ch-rep)">■ Rep done</td><td>None</td><td>None</td><td>Counter +1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:var(--step--1)">The patterns differ in count and length, not only in channel color, so the cues are distinguishable through gloves and by color-blind users. Visual cues are secondary, because tasks that need eyes on the work can't rely on visual feedback [R9].</p>
+      <div class="callout warn"><strong>Copy rule (G10)</strong><p>Never use "safe", "good lift", or "correct form". Use "within your thresholds". Never comment on load weight.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 09 DATA MODEL ===================== -->
+<section class="ch" id="ch-09" aria-labelledby="h-09">
+  <p class="eyebrow"><b>CH09</b> · Data model</p>
+  <h2 id="h-09">Five entities, summaries only on the server</h2>
+  <p class="lede">v1.0 had four entities. v1.1 adds <code>CalibrationProfile</code>, so every session can be traced to the calibration it used, and <code>ShareGrant</code>, to make consent explicit. Raw samples live only in the on-device ring buffer.</p>
+<pre><span class="k">User</span>:              <span class="c"># server</span>
+  <span class="k">id</span>: uuid
+  email: string
+  consent: { aggregates: bool, research: bool, version: string, at: datetime }
+  retentionDays: int = 90
+<span class="k">SensorPair</span>:        <span class="c"># server + device</span>
+  <span class="k">id</span>: uuid
+  <span class="fk">userId</span>: uuid → User
+  thoraxMac: string; pelvisMac: string; firmware: string
+<span class="k">CalibrationProfile</span>: <span class="c"># new in v1.1</span>
+  <span class="k">id</span>: uuid
+  <span class="fk">sensorPairId</span>: uuid → SensorPair
+  thoraxBias: [f32;3]; pelvisBias: [f32;3]
+  thoraxMount: quat; pelvisMount: quat
+  quality: { accErr: f32, gyroNoiseDps: f32, headingResolved: bool }
+  createdAt: datetime
+<span class="k">Session</span>:
+  <span class="k">id</span>: uuid                <span class="c"># client-generated, idempotent upload key</span>
+  <span class="fk">userId</span>: uuid → User
+  <span class="fk">calibrationId</span>: uuid → CalibrationProfile
+  thresholds: { flexion: f32, twist: f32, lateral: f32, speed: f32 }
+  mode: enum[feedback, quiet]
+  startedAt: datetime; endedAt: datetime
+  exposureSec: { neutral: f32, moderate: f32, awkward: f32 }
+  dataQualityFlags: [string]
+<span class="k">RepEvent</span>:
+  <span class="k">id</span>: uuid
+  <span class="fk">sessionId</span>: uuid → Session
+  index: int; startMs: int; durationMs: int
+  peak: { inclination, flexion, twist, lateral, speed, jerk: f32 }
+  flags: [enum[flexion, twist, lateral, speed]]
+<span class="k">ShareGrant</span>:        <span class="c"># new in v1.1 (consent)</span>
+  <span class="k">id</span>: uuid
+  <span class="fk">ownerId</span>: uuid → User; granteeEmail: string
+  scope: enum[sessions, summary]; expiresAt: datetime; revokedAt: datetime?</pre>
+  <p class="muted" style="font-size:var(--step--1)">Relationships: User 1–n SensorPair 1–n CalibrationProfile 1–n Session 1–n RepEvent. User 1–n ShareGrant. Primary keys are <span style="color:var(--accent)">green</span>. Foreign keys are <span style="text-decoration:underline dotted">dotted</span>.</p>
+</section>
+
+<!-- ===================== 10 TRUST ===================== -->
+<section class="ch" id="ch-10" aria-labelledby="h-10">
+  <p class="eyebrow"><b>CH10</b> · Privacy, security and safety <span class="tag new">new</span></p>
+  <h2 id="h-10">Threat model</h2>
+  <p class="lede">A device that records how a worker moves can be used to discipline them. If workers think it will be, they won't wear it. Trust is a product requirement.</p>
+  <div class="tbl" role="region" aria-label="Threat model" tabindex="0">
+    <table>
+      <thead><tr><th>#</th><th>Threat</th><th>Impact</th><th>Mitigation</th><th>Req.</th></tr></thead>
+      <tbody>
+        <tr class="p0"><td class="id">T1</td><td>Employer uses posture data to discipline or rank individuals</td><td>Workers reject the device, plus legal exposure (GDPR Art. 9/88, works councils)</td><td>No individual employer view. Aggregates only at k ≥ 5. Purpose limitation written into the ToS. Worker opt-in with a version-stamped consent.</td><td>B-05, S-04</td></tr>
+        <tr class="p0"><td class="id">T2</td><td>Another user's sessions read by changing the id (IDOR)</td><td>Health-adjacent data breach</td><td>Authorization check on every endpoint. Random UUIDs. Integration tests for cross-tenant access.</td><td>B-03</td></tr>
+        <tr><td class="id">T3</td><td>BLE eavesdropping or spoofed sensor</td><td>False data, privacy leak</td><td>LE Secure Connections (passkey or numeric comparison). Bond to known MACs. Reject unknown services.</td><td>F-01</td></tr>
+        <tr><td class="id">T4</td><td>Stolen phone or token</td><td>Session history exposed</td><td>Tokens in Keychain or Keystore. Refresh rotation and server-side revocation. Optional app lock.</td><td>B-01</td></tr>
+        <tr><td class="id">T5</td><td>Malicious sensor firmware</td><td>Sensor compromise</td><td>Signed OTA images, verified by the bootloader.</td><td>—</td></tr>
+        <tr><td class="id">T6</td><td>Upload flooding or replay</td><td>Service cost, corrupted data</td><td>Rate limits per user. Idempotent client UUIDs. Server-side schema validation and bounds checks on every value.</td><td>B-02</td></tr>
+        <tr><td class="id">T7</td><td>False negative read as "safe"</td><td>Overconfidence, injury, liability</td><td>Copy rule (§08). Disclaimer at onboarding. No load advice. Thresholds labeled provisional.</td><td>—</td></tr>
+        <tr><td class="id">T8</td><td>Regulatory reclassification as a medical device</td><td>Launch blocked</td><td>Wellness and ergonomics claims only. No diagnose, treat, or prevent-disease language. Legal review before marketing copy goes out.</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===================== 11 VALIDATION ===================== -->
+<section class="ch" id="ch-11" aria-labelledby="h-11">
+  <p class="eyebrow"><b>CH11</b> · Validation protocol</p>
+  <h2 id="h-11">Three tiers. The first one already passes.</h2>
+  <div class="callout warn"><strong>Status</strong><p>v1.0 had no validation protocol. Tier 1 is implemented and passing. Tiers 2 and 3 are <em>proposed</em> and have not run.</p></div>
+
+  <h3>Tier 1: Synthetic bench (implemented)</h3>
+  <p class="prose">A physics-based generator produces body-frame accel and gyro for both sensors from scripted lifts. It adds Gaussian noise, ≈0.5–0.9°/s gyro bias, and up to 20° mounting misalignment. <code>npm test</code> runs 13 checks:</p>
+  <div class="tbl" role="region" aria-label="Bench test results" tabindex="0">
+    <span class="src">core/test/pipeline.test.js · 13/13 pass</span>
+    <table>
+      <thead><tr><th>Check</th><th>Pass criterion</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Calibration bias recovery</td><td>|error| &lt; 0.002 rad/s per axis</td><td class="num">pass</td></tr>
+        <tr><td>Calibration rejects a moving "static" window</td><td>quality.ok = false</td><td class="num">pass</td></tr>
+        <tr><td>60 s still stance with gyro bias</td><td>flexion, side &lt; 1.5°; twist &lt; 2°; 0 alerts</td><td class="num">pass</td></tr>
+        <tr><td>Hip hinge 70°/45°, every sample</td><td>flexion and inclination error &lt; 3°</td><td class="num">pass (max ≈1.8°)</td></tr>
+        <tr><td>Stoop 75°/20°</td><td>exactly 1 flexion alert, peak within ±3° of 55°</td><td class="num">pass</td></tr>
+        <tr><td>25° twist with bias, no magnetometer</td><td>peak within ±5°</td><td class="num">pass</td></tr>
+        <tr><td>15° lateral bend</td><td>peak within ±3°</td><td class="num">pass</td></tr>
+        <tr><td>Speed: 0.6 s vs 2.0 s descent</td><td>alert vs no alert</td><td class="num">pass</td></tr>
+        <tr><td>10-lift mixed session</td><td>10 reps counted</td><td class="num">pass</td></tr>
+        <tr><td>100 ms spike over threshold</td><td>0 alerts (debounce)</td><td class="num">pass</td></tr>
+        <tr><td>Refractory period</td><td>Reps 3 s apart give 2 alerts; reps close together give no more</td><td class="num">pass</td></tr>
+        <tr><td>Mount misalignment (20° heading, 12° tilt)</td><td>flexion within ±3.5°, spurious side &lt; 4°</td><td class="num">pass</td></tr>
+        <tr><td>NIOSH RWL reference values</td><td>23 kg ideal; AM = 1 − 0.0032A</td><td class="num">pass</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Tier 2: Lab vs optical motion capture (proposed)</h3>
+  <ol class="prose">
+    <li>n ≥ 20 adults, stratified by sex and BMI (≥3 per BMI tertile). Reflective marker clusters on T8 and S1 alongside the IMUs.</li>
+    <li>Tasks: hinge, stoop, and twist lifts at three speeds. Lateral reach. Plus a 60 s still stance next to a steel rack to check the no-magnetometer design.</li>
+    <li>Metrics: RMSE, Bland–Altman bias and 95% limits of agreement, ICC(2,1), and rep-count F1.</li>
+  </ol>
+  <div class="tbl" role="region" aria-label="Lab pass criteria" tabindex="0">
+    <table><thead><tr><th>Metric</th><th>Method</th><th>Pass threshold</th></tr></thead>
+      <tbody>
+        <tr><td>Lumbar flexion</td><td>Bland–Altman vs mocap</td><td class="num">LoA within ±3°</td></tr>
+        <tr><td>Lateral bend</td><td>Bland–Altman</td><td class="num">LoA within ±3°</td></tr>
+        <tr><td>Axial twist (peak per rep)</td><td>Bland–Altman</td><td class="num">LoA within ±5°</td></tr>
+        <tr><td>Sagittal speed (peak)</td><td>RMSE</td><td class="num">&lt; 10°/s</td></tr>
+        <tr><td>Rep detection</td><td>F1 vs video annotation</td><td class="num">≥ 0.95</td></tr>
+        <tr><td>Alert latency</td><td>High-speed camera</td><td class="num">≤ 150 ms (p95)</td></tr>
+      </tbody></table>
+  </div>
+
+  <h3>Tier 3: Field pilot, A-B-A (proposed, G6)</h3>
+  <p class="prose">One site, 20–30 volunteer workers, 5 weeks. Week 1 is baseline in quiet mode (no cues), which also sets the site's speed threshold. Weeks 2–4 have feedback on. Week 5 is washout in quiet mode. <strong>Primary outcome:</strong> change in the share of reps that cross flexion or twist thresholds, baseline against washout, to test retention rather than just compliance while cued. <strong>Secondary:</strong> wear time, a SUS usability score, perceived intrusiveness, and productivity (picks per hour must not drop more than 5%). Pre-register the protocol. Stopping rule: any adverse event pauses the pilot.</p>
+</section>
+
+<!-- ===================== 12 RISKS / REFS ===================== -->
+<section class="ch" id="ch-12" aria-labelledby="h-12">
+  <p class="eyebrow"><b>CH12</b> · Open risks and references</p>
+  <h2 id="h-12">What we still don't know</h2>
+  <div class="tbl" role="region" aria-label="Open risks" tabindex="0">
+    <table><thead><tr><th>Risk</th><th>Why it matters</th><th>Next step</th></tr></thead>
+      <tbody>
+        <tr><td>Feedback may not change long-term behavior [R4]</td><td>This is the core value proposition</td><td>Tier 3 A-B-A primary outcome</td></tr>
+        <tr><td>Neutral-stance assumption for twist</td><td>Workers standing still while twisted would bias twist toward 0</td><td>Measure in Tier 2. Data-quality flag.</td></tr>
+        <tr><td>Clothing and sensor slip on thorax</td><td>Changes the mounting rotation mid-shift</td><td>F-06 slip detection. Test garment-integrated mounts.</td></tr>
+        <tr><td>Speed threshold has no universal value</td><td>Too many alerts or too few</td><td>Per-site P90 baseline</td></tr>
+        <tr><td>Unsourced v1.0 figures ("2 weeks", "1:10")</td><td>Credibility with judges and investors</td><td>Find primary sources or drop the figures</td></tr>
+      </tbody></table>
+  </div>
+  <hr class="channel-divider">
+  <h3>References</h3>
+  <ol class="refs">
+    <li id="r1">[R1] Liberty Mutual Insurance. <em>Workplace Safety Index</em>, 2026 edition (2023 BLS/NASI data): overexertion involving outside sources, $13.07B. Earlier editions: 2023 ($12.84B), 2025 ($13.7B). <a href="https://www.libertymutualgroup.com/about-lm/news/articles/us-companies-spend-50.87b-year-top-ten-causes-serious-workplace-injuries-according-2025-liberty-mutual-workplace-safety-index">libertymutualgroup.com</a> · <a href="https://www.insurancejournal.com/magazines/mag-features/2025/08/04/834116.htm">Insurance Journal</a></li>
+    <li id="r2">[R2] Verbeek JH et al. Manual material handling advice and assistive devices for preventing and treating back pain in workers. <em>Cochrane Database Syst Rev</em> 2011.</li>
+    <li id="r3">[R3] Saraceni N et al. To flex or not to flex? Is there a relationship between lumbar spine flexion during lifting and low back pain? A systematic review with meta-analysis. <em>JOSPT</em> 2020;50(3):121–130. doi:10.2519/jospt.2020.9218</li>
+    <li id="r4">[R4] NIOSH-funded studies of real-time trunk-flexion feedback: lab study with construction tasks (Applied Ergonomics 2023) and 6-week field study in a distribution center. <a href="https://vtechworks.lib.vt.edu/items/daa908f8-da64-4df5-96ef-0cebf452409c">VTechWorks</a> · <a href="https://stacks.cdc.gov/view/cdc/229984">CDC Stacks</a></li>
+    <li id="r5">[R5] ISO 11226:2000 <em>Ergonomics: Evaluation of static working postures</em>. Band values as reproduced in secondary literature; verify against the licensed text. <a href="https://standards.iteh.ai/catalog/standards/iso/0bd9cbcd-32e5-4fa3-94ca-5ff699c55588/iso-11226-2000">iteh.ai</a></li>
+    <li id="r6">[R6] Magnetic disturbance and IMU accuracy vs optical capture: CDC/NIOSH IMU validation reports. Transverse-plane RMSE up to 7.96° in a disturbed field. <a href="https://stacks.cdc.gov/view/cdc/231139">CDC Stacks</a> · <a href="https://arxiv.org/abs/2506.22907">MagShield (arXiv 2025)</a></li>
+    <li id="r7">[R7] Marras WS et al. The role of dynamic three-dimensional trunk motion in occupationally-related low back disorders. <em>Spine</em> 1993;18(5):617–628.</li>
+    <li id="r8">[R8] NIOSH Science Blog. Assessing lifting risk factors using wearable motion sensors (2020). <a href="https://www.cdc.gov/niosh/blogs/2020/sensors.html">cdc.gov</a></li>
+    <li id="r9">[R9] Lind CM et al. Wearable motion capture and haptic feedback for postural load at work. <em>Sensors</em> 2020. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7660182">PMC7660182</a></li>
+    <li id="r10">[R10] Single-IMU trunk posture in warehouse workers (2020): 5.1% of time at 30–60° and 2.3% at 60–90°. Cited via search summary; confirm the primary source before external use.</li>
+    <li id="r11">[R11] Waters TR, Putz-Anderson V, Garg A. <em>Applications Manual for the Revised NIOSH Lifting Equation</em>. DHHS (NIOSH) Pub. 94-110, 1994 (rev. 2021).</li>
+  </ol>
+</section>
+
+<footer>
+  LiftRight PRD v1.1 · Draft for Review · 2026-12-18 · Reference implementation: <code>core/pipeline.js</code> (inlined below, MIT-style, no dependencies).
+</footer>
+</div>
+</main>
+
+<script>/*
+ * LiftRight core pipeline: deterministic dual-IMU lifting analysis.
+ * No machine learning. Every output is a closed-form function of the inputs
+ * and the config, so any alert can be traced back to raw samples.
+ *
+ * Sensors: THORAX (approx. T8 spinous process) and PELVIS (approx. S1).
+ * Sensor frame after calibration: x = anterior (forward), y = left, z = up.
+ * Units in: accel m/s^2 (specific force, reads +9.81 on z when upright), gyro rad/s.
+ * Units out: degrees, deg/s, m/s^3.
+ *
+ * Plain script exposing a UMD-style export, so the same file runs in Node
+ * (tests) and is inlined into the single-file PRD report (live scope).
+ * Port target: Dart (Flutter client), see README.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.LiftRightCore = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const G = 9.80665;
+  const RAD = 180 / Math.PI;
+
+  const DEFAULT_CONFIG = Object.freeze({
+    sampleRateHz: 100,
+    // Mahony complementary filter gains (no magnetometer, by design).
+    kp: 1.0,
+    ki: 0.05,
+    // Accel correction is skipped when |a| deviates from g by more than this
+    // fraction (the sensor is accelerating, so gravity is not observable).
+    accelTrust: 0.08,
+    // CH1 Flexion: lumbar flexion = thorax pitch - pelvis pitch (deg).
+    flexionThresholdDeg: 30,
+    // CH2 Asymmetry: relative axial twist (deg) and lateral bend (deg).
+    twistThresholdDeg: 15,
+    lateralThresholdDeg: 10,
+    // CH3 Speed: thorax sagittal angular velocity (deg/s). PROVISIONAL default;
+    // the PRD requires per-site calibration from a pilot baseline.
+    speedThresholdDps: 90,
+    // Jerk is logged (smoothness) but does not alert by default.
+    jerkThreshold: 50,
+    jerkAlerts: false,
+    jerkLowpassHz: 6,
+    // Alert hygiene: debounce, hysteresis, per-channel refractory period.
+    debounceMs: 200,
+    hysteresisFrac: 0.1,
+    refractoryMs: 2000,
+    // Rep detection on trunk inclination (thorax pitch, deg).
+    repStartDeg: 15,
+    repEndDeg: 10,
+    repMinMs: 600,
+    // Twist drift control: when both sensors are still and the trunk is near
+    // upright, twist relaxes to 0 with this time constant (neutral-stance
+    // assumption, documented in PRD §3.4).
+    stillGyroDps: 6,
+    stillMs: 400,
+    twistRelaxTauS: 0.8,
+    uprightDeg: 15,
+  });
+
+  // ---------- small vector / quaternion helpers ----------
+  const norm3 = (v) => Math.hypot(v[0], v[1], v[2]);
+  const scale3 = (v, s) => [v[0] * s, v[1] * s, v[2] * s];
+  const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross3 = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const unit3 = (v) => { const n = norm3(v); return n > 0 ? scale3(v, 1 / n) : [0, 0, 0]; };
+
+  function qmul(a, b) {
+    return [
+      a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+      a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+      a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+      a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+    ];
+  }
+  const qconj = (q) => [q[0], -q[1], -q[2], -q[3]];
+  function qnorm(q) {
+    const n = Math.hypot(q[0], q[1], q[2], q[3]);
+    return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+  }
+  function qFromAxisAngle(axis, angle) {
+    const u = unit3(axis), s = Math.sin(angle / 2);
+    return [Math.cos(angle / 2), u[0] * s, u[1] * s, u[2] * s];
+  }
+  /** Rotate vector v by unit quaternion q (q v q*). */
+  function qrot(q, v) {
+    const r = qmul(qmul(q, [0, v[0], v[1], v[2]]), qconj(q));
+    return [r[1], r[2], r[3]];
+  }
+  /** World-up expressed in body frame for body->world quaternion q. */
+  function upInBody(q) {
+    const [w, x, y, z] = q;
+    return [2 * (x * z - w * y), 2 * (y * z + w * x), w * w - x * x - y * y + z * z];
+  }
+  /** Sagittal pitch (+ = forward bend) and roll (+ = lean to the right). */
+  function pitchRoll(q) {
+    const up = upInBody(q);
+    // pitch: rotation of body x toward -z(world); equals asin(-up_x)
+    const pitch = Math.asin(Math.max(-1, Math.min(1, -up[0]))) * RAD;
+    // roll: lateral tilt about body x; + = lean right (left side, body +y, rises)
+    const roll = Math.atan2(up[1], up[2]) * RAD;
+    return { pitch, roll };
+  }
+
+  // ---------- calibration ----------
+  /**
+   * Build a per-sensor calibration from recorded windows.
+   * staticSamples: [{acc:[3], gyro:[3]}] while standing upright and still (>= 2 s).
+   * bendSamples (optional): samples during a slow forward bend; resolves the
+   * mounting rotation about the vertical axis, which gravity alone cannot.
+   * Returns {bias:[3], mount:quat, quality:{...}} where corrected = mount * (raw - bias).
+   */
+  function calibrateSensor(staticSamples, bendSamples) {
+    if (!staticSamples || staticSamples.length < 10) {
+      throw new Error('calibration: need >= 10 static samples');
+    }
+    const n = staticSamples.length;
+    let a = [0, 0, 0], g = [0, 0, 0];
+    for (const s of staticSamples) {
+      a = [a[0] + s.acc[0], a[1] + s.acc[1], a[2] + s.acc[2]];
+      g = [g[0] + s.gyro[0], g[1] + s.gyro[1], g[2] + s.gyro[2]];
+    }
+    a = scale3(a, 1 / n);
+    const bias = scale3(g, 1 / n);
+    // Movement check: gyro variance during "static" must be small.
+    let gyroVar = 0;
+    for (const s of staticSamples) { const d = sub3(s.gyro, bias); gyroVar += dot3(d, d); }
+    gyroVar /= n;
+    const accMag = norm3(a);
+    // Tilt alignment: rotate measured gravity onto +z.
+    const au = unit3(a);
+    const axis = cross3(au, [0, 0, 1]);
+    const angle = Math.acos(Math.max(-1, Math.min(1, au[2])));
+    let mount = norm3(axis) < 1e-9 ? [1, 0, 0, 0] : qFromAxisAngle(axis, angle);
+
+    // Heading alignment from a forward bend: the mean bend rotation axis must be +y.
+    let headingResolved = false;
+    if (bendSamples && bendSamples.length >= 10) {
+      let w = [0, 0, 0];
+      for (const s of bendSamples) {
+        const c = qrot(mount, sub3(s.gyro, bias));
+        w = [w[0] + c[0], w[1] + c[1], w[2] + c[2]];
+      }
+      const h = [w[0], w[1], 0];
+      if (norm3(h) > 1e-3) {
+        // Forward bend (x toward -z) is positive rotation about +y.
+        const yaw = Math.atan2(h[1], h[0]) - Math.PI / 2; // current angle of axis vs +y
+        mount = qmul(qFromAxisAngle([0, 0, 1], -yaw), mount);
+        headingResolved = true;
+      }
+    }
+    const quality = {
+      accelMagnitudeError: Math.abs(accMag - G) / G,
+      gyroNoiseDps: Math.sqrt(gyroVar) * RAD,
+      mountTiltDeg: angle * RAD,
+      headingResolved,
+    };
+    quality.ok = quality.accelMagnitudeError < 0.05 && quality.gyroNoiseDps < 3;
+    return { bias, mount, quality };
+  }
+
+  function applyCal(cal, s) {
+    if (!cal) return s;
+    return { acc: qrot(cal.mount, s.acc), gyro: qrot(cal.mount, sub3(s.gyro, cal.bias)) };
+  }
+
+  // ---------- orientation filter (Mahony, 6-axis) ----------
+  function createOrientationFilter(cfg) {
+    let q = [1, 0, 0, 0];
+    let integ = [0, 0, 0];
+    let initialised = false;
+    return {
+      get q() { return q; },
+      update(acc, gyro, dt) {
+        const am = norm3(acc);
+        if (!initialised && am > 0) {
+          // Initialise directly from gravity to avoid a slow start-up transient.
+          const au = scale3(acc, 1 / am);
+          const axis = cross3(au, [0, 0, 1]);
+          const ang = Math.acos(Math.max(-1, Math.min(1, au[2])));
+          // body->world q maps the measured up-vector onto world +z.
+          q = norm3(axis) < 1e-9 ? [1, 0, 0, 0] : qFromAxisAngle(axis, ang);
+          initialised = true;
+        }
+        let gx = gyro[0], gy = gyro[1], gz = gyro[2];
+        if (am > 0 && Math.abs(am - G) / G < cfg.accelTrust) {
+          const a = scale3(acc, 1 / am);
+          const v = upInBody(q);
+          const e = cross3(a, v);
+          integ = [integ[0] + cfg.ki * e[0] * dt, integ[1] + cfg.ki * e[1] * dt, integ[2] + cfg.ki * e[2] * dt];
+          gx += cfg.kp * e[0] + integ[0];
+          gy += cfg.kp * e[1] + integ[1];
+          gz += cfg.kp * e[2] + integ[2];
+        }
+        const dq = qmul(q, [0, gx, gy, gz]);
+        q = qnorm([q[0] + 0.5 * dq[0] * dt, q[1] + 0.5 * dq[1] * dt, q[2] + 0.5 * dq[2] * dt, q[3] + 0.5 * dq[3] * dt]);
+        return q;
+      },
+    };
+  }
+
+  // ---------- 2nd-order Butterworth low-pass (bilinear) ----------
+  function createLowpass(fc, fs) {
+    const k = Math.tan(Math.PI * fc / fs), k2 = k * k, r = Math.SQRT2;
+    const a0 = 1 + r * k + k2;
+    const b0 = k2 / a0, b1 = 2 * k2 / a0, b2 = k2 / a0;
+    const a1 = 2 * (k2 - 1) / a0, a2 = (1 - r * k + k2) / a0;
+    let x1 = null, x2, y1, y2;
+    return (x) => {
+      if (x1 === null) { x1 = x2 = y1 = y2 = x; return x; }
+      const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y;
+      return y;
+    };
+  }
+
+  // ---------- threshold channel with debounce + hysteresis + refractory ----------
+  function createChannel(name, threshold, cfg) {
+    let aboveSince = null, active = false, lastFired = -Infinity;
+    return {
+      name,
+      update(value, tMs) {
+        const v = Math.abs(value);
+        let fired = false;
+        if (!active) {
+          if (v > threshold) {
+            if (aboveSince === null) aboveSince = tMs;
+            if (tMs - aboveSince >= cfg.debounceMs) {
+              active = true;
+              if (tMs - lastFired >= cfg.refractoryMs) { fired = true; lastFired = tMs; }
+            }
+          } else aboveSince = null;
+        } else if (v < threshold * (1 - cfg.hysteresisFrac)) {
+          active = false; aboveSince = null;
+        }
+        return { active, fired };
+      },
+    };
+  }
+
+  // ---------- full pipeline ----------
+  function createPipeline(userConfig, calibration) {
+    const cfg = Object.assign({}, DEFAULT_CONFIG, userConfig || {});
+    const dt = 1 / cfg.sampleRateHz;
+    const fThor = createOrientationFilter(cfg);
+    const fPelv = createOrientationFilter(cfg);
+    const cal = calibration || {};
+    const lpAcc = [0, 1, 2].map(() => createLowpass(cfg.jerkLowpassHz, cfg.sampleRateHz));
+    const lpJerk = createLowpass(cfg.jerkLowpassHz, cfg.sampleRateHz);
+    let prevAccF = null;
+    let twist = 0;
+    let stillSince = null;
+    let tMs = 0;
+
+    const chFlex = createChannel('flexion', cfg.flexionThresholdDeg, cfg);
+    const chTwist = createChannel('twist', cfg.twistThresholdDeg, cfg);
+    const chLat = createChannel('lateral', cfg.lateralThresholdDeg, cfg);
+    const chSpeed = createChannel('speed', cfg.speedThresholdDps, cfg);
+    const chJerk = createChannel('jerk', cfg.jerkThreshold, cfg);
+
+    // rep state
+    let inRep = false, repStart = 0, repPeak = null, repCount = 0, repFlags = new Set();
+    const exposure = { neutral: 0, moderate: 0, awkward: 0 }; // ISO 11226-style bands, seconds
+
+    function push(thoraxRaw, pelvisRaw) {
+      tMs += dt * 1000;
+      const th = applyCal(cal.thorax, thoraxRaw);
+      const pv = applyCal(cal.pelvis, pelvisRaw);
+      const qt = fThor.update(th.acc, th.gyro, dt);
+      const qp = fPelv.update(pv.acc, pv.gyro, dt);
+      const pt = pitchRoll(qt), pp = pitchRoll(qp);
+
+      const inclination = pt.pitch;               // thorax vs gravity
+      const flexion = pt.pitch - pp.pitch;          // lumbar (thoraco-pelvic) flexion
+      const lateral = pt.roll - pp.roll;            // thoraco-pelvic lateral bend
+
+      // Axial twist: integrate difference of world-vertical angular rates.
+      const yawRateT = dot3(upInBody(qt), th.gyro);
+      const yawRateP = dot3(upInBody(qp), pv.gyro);
+      twist += (yawRateT - yawRateP) * dt * RAD;
+      const still = norm3(th.gyro) * RAD < cfg.stillGyroDps && norm3(pv.gyro) * RAD < cfg.stillGyroDps;
+      if (still && Math.abs(inclination) < cfg.uprightDeg) {
+        if (stillSince === null) stillSince = tMs;
+        if (tMs - stillSince >= cfg.stillMs) twist *= Math.exp(-dt / cfg.twistRelaxTauS);
+      } else stillSince = null;
+
+      // CH3: sagittal angular velocity of thorax, taken directly from the gyro
+      // (rotation about body y); no numerical differentiation needed.
+      const speed = th.gyro[1] * RAD;
+
+      // Jerk: derivative of low-passed thorax acceleration, then smoothed.
+      const accF = [lpAcc[0](th.acc[0]), lpAcc[1](th.acc[1]), lpAcc[2](th.acc[2])];
+      let jerk = 0;
+      if (prevAccF) jerk = lpJerk(norm3(sub3(accF, prevAccF)) / dt);
+      prevAccF = accF;
+
+      const absInc = Math.abs(inclination);
+      if (inclination < 0 || absInc > 60) exposure.awkward += dt;
+      else if (absInc > 20) exposure.moderate += dt;
+      else exposure.neutral += dt;
+
+      const alerts = [];
+      const s1 = chFlex.update(flexion, tMs); if (s1.fired) alerts.push('flexion');
+      const s2a = chTwist.update(twist, tMs); if (s2a.fired) alerts.push('twist');
+      const s2b = chLat.update(lateral, tMs); if (s2b.fired) alerts.push('lateral');
+      // Speed alerts only on the way down/up under load-relevant posture (inclination > repStart)
+      const s3 = chSpeed.update(absInc > cfg.repStartDeg ? speed : 0, tMs); if (s3.fired) alerts.push('speed');
+      const s4 = chJerk.update(jerk, tMs); if (s4.fired && cfg.jerkAlerts) alerts.push('jerk');
+
+      // Rep detection: excursion upright -> bent (> start) -> upright (< end).
+      let rep = null;
+      if (!inRep && inclination > cfg.repStartDeg) {
+        inRep = true; repStart = tMs; repFlags = new Set();
+        repPeak = { inclination: 0, flexion: 0, twist: 0, lateral: 0, speed: 0, jerk: 0 };
+      }
+      if (inRep) {
+        repPeak.inclination = Math.max(repPeak.inclination, inclination);
+        repPeak.flexion = Math.max(repPeak.flexion, flexion);
+        repPeak.twist = Math.max(repPeak.twist, Math.abs(twist));
+        repPeak.lateral = Math.max(repPeak.lateral, Math.abs(lateral));
+        repPeak.speed = Math.max(repPeak.speed, Math.abs(speed));
+        repPeak.jerk = Math.max(repPeak.jerk, jerk);
+        if (s1.active) repFlags.add('flexion');
+        if (s2a.active) repFlags.add('twist');
+        if (s2b.active) repFlags.add('lateral');
+        if (s3.active) repFlags.add('speed');
+        if (inclination < cfg.repEndDeg) {
+          const duration = tMs - repStart;
+          inRep = false;
+          if (duration >= cfg.repMinMs) {
+            repCount += 1;
+            rep = { index: repCount, startMs: repStart, durationMs: duration, peak: repPeak, flags: [...repFlags] };
+          }
+        }
+      }
+
+      return {
+        tMs, inclination, flexion, lateral, twist, speed, jerk,
+        active: { flexion: s1.active, twist: s2a.active, lateral: s2b.active, speed: s3.active, jerk: s4.active },
+        alerts, rep, repCount,
+      };
+    }
+
+    return { push, config: cfg, get exposure() { return Object.assign({}, exposure); } };
+  }
+
+  /** NIOSH Revised Lifting Equation (metric). Load must be entered by the user; IMUs cannot measure it. */
+  function nioshRWL({ H, V, D, A, FM = 1, CM = 1 }) {
+    const LC = 23; // kg
+    const Hc = Math.max(25, H);
+    const HM = Hc > 63 ? 0 : 25 / Hc;
+    const VM = V > 175 ? 0 : 1 - 0.003 * Math.abs(V - 75);
+    const DM = D > 175 ? 0 : 0.82 + 4.5 / Math.max(25, D);
+    const AM = A > 135 ? 0 : 1 - 0.0032 * A;
+    const RWL = LC * HM * VM * Math.min(1, DM) * AM * FM * CM;
+    return { RWL, HM, VM, DM: Math.min(1, DM), AM };
+  }
+
+  return {
+    G, RAD, DEFAULT_CONFIG,
+    calibrateSensor, createPipeline, createOrientationFilter, createLowpass, nioshRWL,
+    _q: { qmul, qconj, qnorm, qrot, qFromAxisAngle, upInBody, pitchRoll },
+  };
+});
+</script>
+<script>/*
+ * Synthetic dual-IMU generator for tests and the report's live scope.
+ * Produces body-frame accel (specific force) and gyro for thorax and pelvis
+ * from a scripted lift trajectory, with seeded noise, gyro bias and optional
+ * mounting misalignment. Deterministic for a given seed.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./pipeline.js'));
+  else root.LiftRightSynth = factory(root.LiftRightCore);
+})(typeof self !== 'undefined' ? self : this, function (core) {
+  'use strict';
+  const { G } = core;
+  const { qmul, qconj, qnorm, qrot, qFromAxisAngle } = core._q;
+  const DEG = Math.PI / 180;
+
+  function rng(seed) {
+    let s = seed >>> 0 || 1;
+    const u = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+    return () => { // standard normal (Box-Muller)
+      const a = Math.max(u(), 1e-12), b = u();
+      return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b);
+    };
+  }
+
+  /** ZYX: yaw(z) * pitch(y) * roll(x), angles in degrees. */
+  function eulerQ(yaw, pitch, roll) {
+    return qmul(qmul(qFromAxisAngle([0, 0, 1], yaw * DEG), qFromAxisAngle([0, 1, 0], pitch * DEG)),
+      qFromAxisAngle([1, 0, 0], roll * DEG));
+  }
+
+  // 0 -> 1 smooth ramp
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * x);
+
+  /**
+   * A lift script: list of segments. Each lift = descend, hold, ascend, rest.
+   * lift: {thoraxPeak, pelvisPeak, twistPeak, lateralPeak, descendS, holdS, ascendS, restS}
+   * Returns a function t -> {thorax:{yaw,pitch,roll}, pelvis:{...}} and total duration.
+   */
+  function script(lifts, leadS = 2) {
+    const segs = [];
+    let t = leadS;
+    for (const L of lifts) {
+      const l = Object.assign({ thoraxPeak: 60, pelvisPeak: 30, twistPeak: 0, lateralPeak: 0,
+        descendS: 1.2, holdS: 0.5, ascendS: 1.2, restS: 1.5 }, L);
+      segs.push({ t0: t, l });
+      t += l.descendS + l.holdS + l.ascendS + l.restS;
+    }
+    const total = t;
+    function at(time) {
+      let k = 0, seg = null;
+      for (const s of segs) if (time >= s.t0) seg = s;
+      if (seg) {
+        const l = seg.l, x = time - seg.t0;
+        if (x < l.descendS) k = ease(x / l.descendS);
+        else if (x < l.descendS + l.holdS) k = 1;
+        else if (x < l.descendS + l.holdS + l.ascendS) k = 1 - ease((x - l.descendS - l.holdS) / l.ascendS);
+        else k = 0;
+        return {
+          thorax: { yaw: k * l.twistPeak, pitch: k * l.thoraxPeak, roll: k * l.lateralPeak },
+          pelvis: { yaw: 0, pitch: k * l.pelvisPeak, roll: 0 },
+        };
+      }
+      return { thorax: { yaw: 0, pitch: 0, roll: 0 }, pelvis: { yaw: 0, pitch: 0, roll: 0 } };
+    }
+    return { at, total };
+  }
+
+  /**
+   * Generate samples at fs for duration seconds from pose function.
+   * opts: {seed, gyroNoise (rad/s), accNoise (m/s^2), thoraxBias [3], pelvisBias [3],
+   *        thoraxMount [yaw,pitch,roll deg], pelvisMount [...]}
+   * Mount: rotation from body-anatomical frame to sensor frame (sensor reads R_m^T * v).
+   */
+  function generate(poseAt, duration, fs = 100, opts = {}) {
+    const n = rng(opts.seed || 7);
+    const gN = opts.gyroNoise ?? 0.005, aN = opts.accNoise ?? 0.04;
+    const bT = opts.thoraxBias || [0, 0, 0], bP = opts.pelvisBias || [0, 0, 0];
+    const mT = opts.thoraxMount ? eulerQ(...opts.thoraxMount) : [1, 0, 0, 0];
+    const mP = opts.pelvisMount ? eulerQ(...opts.pelvisMount) : [1, 0, 0, 0];
+    const dt = 1 / fs, h = 1e-3;
+    const rThor = [0, 0, 0.45], rPelv = [0, 0, 0.1]; // sensor positions from hip joint (m)
+
+    const qOf = (time, seg) => { const p = poseAt(time)[seg]; return eulerQ(p.yaw, p.pitch, p.roll); };
+    const pos = (time, seg) => qrot(qOf(time, seg), seg === 'thorax' ? rThor : rPelv);
+
+    function sensor(time, seg, mount, bias) {
+      const q0 = qOf(time, seg), q1 = qOf(time + h, seg);
+      const dq = qnorm(qmul(qconj(q0), q1));
+      const ang = 2 * Math.atan2(Math.hypot(dq[1], dq[2], dq[3]), dq[0]);
+      const s = Math.hypot(dq[1], dq[2], dq[3]);
+      const wBody = s < 1e-12 ? [0, 0, 0] : [dq[1] / s * ang / h, dq[2] / s * ang / h, dq[3] / s * ang / h];
+      const pm = pos(time - h, seg), p0 = pos(time, seg), pp = pos(time + h, seg);
+      const aW = [0, 1, 2].map((i) => (pp[i] - 2 * p0[i] + pm[i]) / (h * h));
+      const fW = [aW[0], aW[1], aW[2] + G];
+      const fBody = qrot(qconj(q0), fW);
+      // to sensor frame
+      const mi = qconj(mount);
+      const acc = qrot(mi, fBody).map((v) => v + aN * n());
+      const gyro = qrot(mi, wBody).map((v, i) => v + bias[i] + gN * n());
+      return { acc, gyro };
+    }
+
+    const out = [];
+    const N = Math.round(duration * fs);
+    for (let i = 0; i < N; i++) {
+      const t = i * dt;
+      out.push({ t, thorax: sensor(t, 'thorax', mT, bT), pelvis: sensor(t, 'pelvis', mP, bP), truth: poseAt(t) });
+    }
+    return out;
+  }
+
+  /** Convenience: a calibration recording (static stand + slow forward bend). */
+  function calibrationRecording(opts = {}) {
+    const fs = 100;
+    const staticS = 3, bendS = 2.5;
+    const pose = (t) => {
+      const k = t < staticS ? 0 : ease((t - staticS) / bendS) * (t < staticS + bendS ? 1 : 1);
+      return { thorax: { yaw: 0, pitch: 40 * k, roll: 0 }, pelvis: { yaw: 0, pitch: 25 * k, roll: 0 } };
+    };
+    const s = generate(pose, staticS + bendS, fs, opts);
+    return { static: s.slice(0, staticS * fs), bend: s.slice(staticS * fs + 20, (staticS + bendS) * fs - 20) };
+  }
+
+  return { rng, eulerQ, script, generate, calibrationRecording, ease };
+});
+</script>
+<script>
+(function () {
+  'use strict';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- typewriter ----
+  const h1 = document.getElementById('t-title');
+  if (h1 && !reduce) {
+    const txt = h1.dataset.type; h1.textContent = '';
+    const cur = document.createElement('span'); cur.className = 'cursor'; cur.setAttribute('aria-hidden', 'true');
+    const tn = document.createTextNode(''); h1.append(tn, cur); h1.setAttribute('aria-label', txt);
+    let i = 0; const tick = () => { tn.data = txt.slice(0, ++i); if (i < txt.length) setTimeout(tick, 70); };
+    setTimeout(tick, 250);
+  }
+
+  // ---- channel bar highlight + progress ----
+  const links = [...document.querySelectorAll('.chbar a')];
+  const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
+  const bar = document.querySelector('.chbar .progress');
+  function onScroll() {
+    const y = scrollY + innerHeight * 0.3;
+    let idx = 0; secs.forEach((s, i) => { if (s && s.offsetTop <= y) idx = i; });
+    links.forEach((a, i) => a.setAttribute('aria-current', i === idx ? 'true' : 'false'));
+    const p = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    bar.style.setProperty('--p', (p * 100).toFixed(1) + '%');
+    if (innerWidth <= 768) links[idx].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  links.forEach((a) => a.addEventListener('click', () => history.replaceState(null, '', a.getAttribute('href'))));
+
+  // ---- live scope ----
+  const core = window.LiftRightCore, synth = window.LiftRightSynth;
+  const cv = document.getElementById('sc-canvas');
+  if (!core || !synth || !cv) return;
+  const ctx = cv.getContext('2d');
+  const FS = 100, WINDOW_S = 10;
+  const STYLES = {
+    hinge: () => ({ thoraxPeak: 65, pelvisPeak: 42, descendS: 1.4, ascendS: 1.4 }),
+    stoop: () => ({ thoraxPeak: 75, pelvisPeak: 18, descendS: 1.3, ascendS: 1.3 }),
+    twist: () => ({ thoraxPeak: 55, pelvisPeak: 35, twistPeak: 28, lateralPeak: 6 }),
+    fast: () => ({ thoraxPeak: 65, pelvisPeak: 40, descendS: 0.55, ascendS: 0.55 }),
+    mixed: (i) => [STYLES.hinge(), STYLES.stoop(), STYLES.twist(), STYLES.fast(), { thoraxPeak: 45, pelvisPeak: 25, lateralPeak: 14 }][i % 5],
+  };
+  let style = 'hinge', bias = true, paused = false;
+  let data, idx, pipe, hist, alertCount, k = 0;
+  const leds = Object.fromEntries([...document.querySelectorAll('.led')].map((l) => [l.dataset.ch, l]));
+  const log = document.getElementById('sc-log');
+
+  function reset() {
+    const lifts = Array.from({ length: 8 }, (_, i) => Object.assign(STYLES[style](i), { restS: 1.2 }));
+    const sc = synth.script(lifts, 1.5);
+    const opts = { seed: 11 + k++, thoraxBias: bias ? [0.012, -0.008, 0.015] : [0, 0, 0], pelvisBias: bias ? [-0.01, 0.006, -0.011] : [0, 0, 0], thoraxMount: [8, 6, -3], pelvisMount: [-6, -4, 3] };
+    data = synth.generate(sc.at, sc.total + 1, FS, opts);
+    const rec = synth.calibrationRecording(opts);
+    const cal = {
+      thorax: core.calibrateSensor(rec.static.map((s) => s.thorax), rec.bend.map((s) => s.thorax)),
+      pelvis: core.calibrateSensor(rec.static.map((s) => s.pelvis), rec.bend.map((s) => s.pelvis)),
+    };
+    document.getElementById('sc-cal').textContent = cal.thorax.quality.ok && cal.pelvis.quality.ok ? 'ok · heading ✓' : 'retry';
+    pipe = core.createPipeline({}, cal);
+    idx = 0; hist = []; alertCount = 0;
+    log.innerHTML = '';
+    document.getElementById('sc-reps').textContent = '0';
+    document.getElementById('sc-alerts').textContent = '0';
+  }
+
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+  function draw() {
+    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const line = css('--line'), acc = css('--accent'), muted = css('--muted');
+    // graticule 10x8
+    ctx.strokeStyle = line; ctx.lineWidth = 1;
+    for (let i = 1; i < 10; i++) { const x = Math.round(w * i / 10) + .5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let i = 1; i < 8; i++) { const y = Math.round(h * i / 8) + .5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    const yMin = -20, yMax = 70;
+    const Y = (v) => h - (Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin) * h;
+    const cfg = pipe.config;
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = acc; ctx.globalAlpha = .7;
+    [[cfg.flexionThresholdDeg, 'flex 30°'], [cfg.twistThresholdDeg, 'twist 15°'], [cfg.lateralThresholdDeg, 'side 10°'], [cfg.speedThresholdDps / 2, 'speed 90°/s']].forEach(([v, l]) => {
+      ctx.beginPath(); ctx.moveTo(0, Y(v) + .5); ctx.lineTo(w, Y(v) + .5); ctx.stroke();
+      ctx.fillStyle = acc; ctx.font = '11px ' + css('--font-mono'); ctx.fillText(l, w - 80, Y(v) - 3);
+    });
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.fillStyle = muted; ctx.fillText('0°', 4, Y(0) - 3);
+    const N = WINDOW_S * FS, start = Math.max(0, hist.length - N);
+    const X = (i) => (i - start) / N * w;
+    const series = [['flexion', css('--ch-flex'), 1, 2], ['twist', css('--ch-asym'), 1, 2], ['lateral', css('--ch-asym'), 1, 1], ['speed', css('--ch-speed'), 1 / 2, 1.5]];
+    for (const [key, col, sc, lw] of series) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = key === 'lateral' ? .55 : 1;
+      ctx.beginPath();
+      for (let i = start; i < hist.length; i++) { const v = key === 'twist' || key === 'lateral' ? Math.abs(hist[i][key]) : hist[i][key] * sc; i === start ? ctx.moveTo(X(i), Y(v)) : ctx.lineTo(X(i), Y(v)); }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!paused) {
+      acc += dt * FS;
+      while (acc >= 1) {
+        acc -= 1;
+        if (idx >= data.length) reset();
+        const d = data[idx++];
+        const f = pipe.push(d.thorax, d.pelvis);
+        hist.push(f); if (hist.length > 3000) hist.splice(0, 1000);
+        for (const ch in leds) leds[ch].classList.toggle('on', !!f.active[ch]);
+        if (f.alerts.length) { alertCount += f.alerts.length; document.getElementById('sc-alerts').textContent = alertCount; }
+        if (f.rep) {
+          const r = f.rep, p = r.peak;
+          document.getElementById('sc-reps').textContent = f.repCount;
+          const row = document.createElement('div');
+          row.innerHTML = `<b>rep ${r.index}</b> ${(r.durationMs / 1000).toFixed(1)}s · incl ${p.inclination.toFixed(0)}° · flex ${p.flexion.toFixed(0)}° · twist ${p.twist.toFixed(0)}° · side ${p.lateral.toFixed(0)}° · speed ${p.speed.toFixed(0)}°/s · ${r.flags.length ? '<span style="color:var(--error)">' + r.flags.join(', ') + '</span>' : 'within thresholds'}`;
+          log.prepend(row);
+        }
+      }
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  document.querySelectorAll('[data-style]').forEach((b) => b.addEventListener('click', () => {
+    style = b.dataset.style;
+    document.querySelectorAll('[data-style]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    reset();
+  }));
+  document.getElementById('sc-bias').addEventListener('change', (e) => { bias = e.target.checked; reset(); });
+  document.getElementById('sc-pause').addEventListener('click', (e) => { paused = !paused; e.target.setAttribute('aria-pressed', String(paused)); e.target.textContent = paused ? 'Resume' : 'Pause'; });
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
