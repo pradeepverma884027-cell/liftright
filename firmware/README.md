@@ -28,11 +28,22 @@ cd firmware/test && g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,unde
 - Characteristics require an encrypted link (LE Secure Connections, Just Works bonding). Just Works has no MITM protection: acceptable for non-identifying motion data at short range, but a production unit should add a passkey printed on the case or OOB pairing via NFC.
 - **Not yet done:** signed OTA (T5). Use the Adafruit/Seeed bootloader's DFU with a signing key, or MCUboot if moving to Zephyr, before any field deployment.
 
-## Build and bring-up (not yet verified on hardware)
+## Build and bring-up (compiled; not yet run on hardware)
 
-The sketch has **not been compiled or flashed** in this repo's environment (the
-Arduino board index hosts weren't reachable). The protocol logic is
-host-tested; the hardware glue is unverified. To build:
+Compiles cleanly with `arduino-cli` 1.6.1 + Seeeduino:nrf52 1.1.13
+(`--warnings all`, no warnings in this code): 121,832 B flash (15 %),
+16,752 B RAM (7 %). It has **not been flashed or run on a board**, so the
+checklist below is still open.
+
+```bash
+arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+arduino-cli core update-index && arduino-cli core install Seeeduino:nrf52
+pip install adafruit-nrfutil   # used to package the DFU image
+arduino-cli compile --fqbn Seeeduino:nrf52:xiaonRF52840Sense firmware/liftright_sensor
+arduino-cli upload  --fqbn Seeeduino:nrf52:xiaonRF52840Sense -p /dev/ttyACM0 firmware/liftright_sensor
+```
+
+Or with the IDE:
 
 1. Arduino IDE → Boards Manager URL `https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json` → install **Seeed nRF52 Boards** (not the "mbed-enabled" variant).
 2. Board: *Seeed XIAO nRF52840 Sense*. Open `liftright_sensor/liftright_sensor.ino`, build, upload.

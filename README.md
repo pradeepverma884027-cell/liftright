@@ -41,12 +41,12 @@ The app works fully offline: the backend is only needed for sign-in, sync, shari
 | Pipeline (JS and Dart) | Synthetic bench tests, JS/Dart behaviour matches | Real human motion (Tier 2) |
 | Backend | Integration tests against real Postgres: authorization (IDOR), idempotency, rate limits, k ≥ 5, retention, delete-all | Load testing, production deployment, email delivery |
 | App | Widget tests of the full simulated flow; `flutter build web` | Android/iOS builds and real BLE, haptics and the background service on devices |
-| Firmware | Protocol logic in host tests with sanitizers | Not compiled for the board (toolchain hosts unreachable) or flashed; signed OTA not done |
+| Firmware | Protocol logic in host tests with sanitizers; compiles for the XIAO nRF52840 Sense (15 % flash, 7 % RAM) | Not flashed or run on a board; signed OTA not done |
 | Validation | Statistics checked against textbook values; synthetic study | No real study run. Tier 2 and Tier 3 need participants and a mocap lab. |
 
 ## Next steps
 
-1. Compile and flash the firmware, then work through the bring-up checklist in `firmware/README.md`.
+1. Flash the firmware to two boards, then work through the bring-up checklist in `firmware/README.md`.
 2. Build and run the app on Android and iOS hardware with two sensors.
 3. Run Tier 2 (n ≥ 20, optical mocap) and analyse it with `validation/tier2_analysis.py`. Adjust thresholds only from that data.
 4. Before a field pilot: signed OTA, BLE passkey pairing, production secrets and hosting for the backend.
