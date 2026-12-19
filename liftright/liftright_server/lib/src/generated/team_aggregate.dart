@@ -28,6 +28,7 @@ abstract class TeamAggregate
     this.twistFlagRate,
     this.lateralFlagRate,
     this.speedFlagRate,
+    this.stoopFlagRate,
     this.awkwardShare,
     this.moderateShare,
   });
@@ -45,6 +46,7 @@ abstract class TeamAggregate
     double? twistFlagRate,
     double? lateralFlagRate,
     double? speedFlagRate,
+    double? stoopFlagRate,
     double? awkwardShare,
     double? moderateShare,
   }) = _TeamAggregateImpl;
@@ -65,6 +67,7 @@ abstract class TeamAggregate
       lateralFlagRate: (jsonSerialization['lateralFlagRate'] as num?)
           ?.toDouble(),
       speedFlagRate: (jsonSerialization['speedFlagRate'] as num?)?.toDouble(),
+      stoopFlagRate: (jsonSerialization['stoopFlagRate'] as num?)?.toDouble(),
       awkwardShare: (jsonSerialization['awkwardShare'] as num?)?.toDouble(),
       moderateShare: (jsonSerialization['moderateShare'] as num?)?.toDouble(),
     );
@@ -95,6 +98,8 @@ abstract class TeamAggregate
 
   double? speedFlagRate;
 
+  double? stoopFlagRate;
+
   double? awkwardShare;
 
   double? moderateShare;
@@ -115,6 +120,7 @@ abstract class TeamAggregate
     double? twistFlagRate,
     double? lateralFlagRate,
     double? speedFlagRate,
+    double? stoopFlagRate,
     double? awkwardShare,
     double? moderateShare,
   });
@@ -134,6 +140,7 @@ abstract class TeamAggregate
       if (twistFlagRate != null) 'twistFlagRate': twistFlagRate,
       if (lateralFlagRate != null) 'lateralFlagRate': lateralFlagRate,
       if (speedFlagRate != null) 'speedFlagRate': speedFlagRate,
+      if (stoopFlagRate != null) 'stoopFlagRate': stoopFlagRate,
       if (awkwardShare != null) 'awkwardShare': awkwardShare,
       if (moderateShare != null) 'moderateShare': moderateShare,
     };
@@ -155,6 +162,7 @@ abstract class TeamAggregate
       if (twistFlagRate != null) 'twistFlagRate': twistFlagRate,
       if (lateralFlagRate != null) 'lateralFlagRate': lateralFlagRate,
       if (speedFlagRate != null) 'speedFlagRate': speedFlagRate,
+      if (stoopFlagRate != null) 'stoopFlagRate': stoopFlagRate,
       if (awkwardShare != null) 'awkwardShare': awkwardShare,
       if (moderateShare != null) 'moderateShare': moderateShare,
     };
@@ -182,6 +190,7 @@ class _TeamAggregateImpl extends TeamAggregate {
     double? twistFlagRate,
     double? lateralFlagRate,
     double? speedFlagRate,
+    double? stoopFlagRate,
     double? awkwardShare,
     double? moderateShare,
   }) : super._(
@@ -197,6 +206,7 @@ class _TeamAggregateImpl extends TeamAggregate {
          twistFlagRate: twistFlagRate,
          lateralFlagRate: lateralFlagRate,
          speedFlagRate: speedFlagRate,
+         stoopFlagRate: stoopFlagRate,
          awkwardShare: awkwardShare,
          moderateShare: moderateShare,
        );
@@ -218,6 +228,7 @@ class _TeamAggregateImpl extends TeamAggregate {
     Object? twistFlagRate = _Undefined,
     Object? lateralFlagRate = _Undefined,
     Object? speedFlagRate = _Undefined,
+    Object? stoopFlagRate = _Undefined,
     Object? awkwardShare = _Undefined,
     Object? moderateShare = _Undefined,
   }) {
@@ -244,6 +255,9 @@ class _TeamAggregateImpl extends TeamAggregate {
       speedFlagRate: speedFlagRate is double?
           ? speedFlagRate
           : this.speedFlagRate,
+      stoopFlagRate: stoopFlagRate is double?
+          ? stoopFlagRate
+          : this.stoopFlagRate,
       awkwardShare: awkwardShare is double? ? awkwardShare : this.awkwardShare,
       moderateShare: moderateShare is double?
           ? moderateShare

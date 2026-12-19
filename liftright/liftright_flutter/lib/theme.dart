@@ -41,18 +41,28 @@ ThemeData buildTheme() {
       foregroundColor: Scope.text,
       elevation: 0,
       titleTextStyle: TextStyle(
-          fontFamily: Scope.mono, fontSize: 18, fontWeight: FontWeight.w700, color: Scope.text),
+        fontFamily: Scope.mono,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: Scope.text,
+      ),
     ),
     cardTheme: const CardThemeData(
       color: Scope.surface,
       shape: RoundedRectangleBorder(
-          side: BorderSide(color: Scope.line), borderRadius: BorderRadius.all(Radius.circular(6))),
+        side: BorderSide(color: Scope.line),
+        borderRadius: BorderRadius.all(Radius.circular(6)),
+      ),
       margin: EdgeInsets.zero,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 52),
-        textStyle: const TextStyle(fontFamily: Scope.mono, fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: const TextStyle(
+          fontFamily: Scope.mono,
+          fontWeight: FontWeight.w700,
+          fontSize: 16,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -60,12 +70,19 @@ ThemeData buildTheme() {
         minimumSize: const Size(64, 48),
         foregroundColor: Scope.text,
         side: const BorderSide(color: Scope.line),
-        textStyle: const TextStyle(fontFamily: Scope.mono, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontFamily: Scope.mono,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );
 }
 
 const monoStyle = TextStyle(fontFamily: Scope.mono, color: Scope.text);
-const labelStyle =
-    TextStyle(fontFamily: Scope.mono, color: Scope.muted, fontSize: 12, letterSpacing: 1.0);
+const labelStyle = TextStyle(
+  fontFamily: Scope.mono,
+  color: Scope.muted,
+  fontSize: 12,
+  letterSpacing: 1.0,
+);

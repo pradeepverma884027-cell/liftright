@@ -13,7 +13,6 @@
 import 'package:liftright_server/src/generated/calibration_profile.dart'
     as _imumavtg;
 import 'package:liftright_server/src/generated/lift_session.dart' as _imghybw1;
-import 'package:liftright_server/src/generated/sensor_pair.dart' as _i7x3sxao;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -447,25 +446,6 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['account'] as _iaho7ul5.AccountEndpoint)
                   .deleteAllMyData(session),
-        ),
-        'registerSensorPair': _is.MethodConnector(
-          name: 'registerSensorPair',
-          params: {
-            'p': _is.ParameterDescription(
-              name: 'p',
-              type: _is.getType<_i7x3sxao.SensorPair>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['account'] as _iaho7ul5.AccountEndpoint)
-                  .registerSensorPair(
-                    session,
-                    params['p'],
-                  ),
         ),
         'uploadCalibration': _is.MethodConnector(
           name: 'uploadCalibration',

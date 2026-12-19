@@ -9,7 +9,8 @@ class LiftSessionEndpoint extends Endpoint {
   bool get requireLogin => true;
 
   static final uploadLimiter = RateLimiter(120, const Duration(minutes: 1));
-  static const _flags = {'flexion', 'twist', 'lateral', 'speed'};
+  static const _flags = {'flexion', 'twist', 'lateral', 'speed', 'stoop'};
+  static const _views = {'side', 'front'};
 
   /// Idempotent upload keyed by [LiftSession.clientId]. Re-uploading the same
   /// clientId returns the stored row unchanged. A clientId owned by another
@@ -105,19 +106,20 @@ class LiftSessionEndpoint extends Endpoint {
       ('alertsTwist', s.alertsTwist),
       ('alertsLateral', s.alertsLateral),
       ('alertsSpeed', s.alertsSpeed),
+      ('alertsStoop', s.alertsStoop),
     ]) {
       checkRange(n, v, 0, 100000);
     }
+    if (!_views.contains(s.view)) throw fail('invalid', 'unknown camera view');
     if (s.dataQualityFlags.length > 20) throw fail('invalid', 'too many flags');
     final reps = s.reps ?? const [];
     if (reps.length > 20000) throw fail('invalid', 'too many reps');
     for (final r in reps) {
-      checkRange('rep.peakInclination', r.peakInclination, -180, 180);
       checkRange('rep.peakFlexion', r.peakFlexion, -180, 180);
       checkRange('rep.peakTwist', r.peakTwist, 0, 180);
-      checkRange('rep.peakLateral', r.peakLateral, 0, 180);
+      if (r.peakLateral != null) checkRange('rep.peakLateral', r.peakLateral!, 0, 180);
       checkRange('rep.peakSpeed', r.peakSpeed, 0, 2000);
-      checkRange('rep.peakJerk', r.peakJerk, 0, 100000);
+      if (r.peakKneeFlexion != null) checkRange('rep.peakKneeFlexion', r.peakKneeFlexion!, -10, 180);
       checkRange('rep.durationMs', r.durationMs, 0, 600000);
       if (!r.flags.every(_flags.contains)) throw fail('invalid', 'unknown rep flag');
     }

@@ -5,10 +5,12 @@ fields:
   idx: int
   startMs: int
   durationMs: int
-  peakInclination: double
+  ### Trunk inclination, degrees.
   peakFlexion: double
   peakTwist: double
-  peakLateral: double
+  ### Null when the camera view can't measure it (side bend: front view only).
+  peakLateral: double?
   peakSpeed: double
-  peakJerk: double
+  ### Knee bend at the deepest point (side view only).
+  peakKneeFlexion: double?
   flags: List<String>

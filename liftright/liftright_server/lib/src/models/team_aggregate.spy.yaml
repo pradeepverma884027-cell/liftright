@@ -14,5 +14,6 @@ fields:
   twistFlagRate: double?
   lateralFlagRate: double?
   speedFlagRate: double?
+  stoopFlagRate: double?
   awkwardShare: double?
   moderateShare: double?

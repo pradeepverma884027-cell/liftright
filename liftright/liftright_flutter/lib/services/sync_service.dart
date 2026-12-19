@@ -6,18 +6,20 @@ import 'package:liftright_core/liftright_core.dart';
 
 import 'local_store.dart';
 
-/// Converts a core [SessionSummary] to the server model. No raw samples.
+/// Converts a core [SessionSummary] to the server model. No video or keypoints.
 api.LiftSession toServer(SessionSummary s) {
   final t = s.thresholds;
   double th(String k) => (t[k] as num).toDouble();
   return api.LiftSession(
     clientId: api.UuidValue.fromString(s.id),
     ownerId: '',
-    calibrationClientId:
-        s.calibrationId == null ? null : api.UuidValue.fromString(s.calibrationId!),
+    calibrationClientId: s.calibrationId == null
+        ? null
+        : api.UuidValue.fromString(s.calibrationId!),
     startedAt: s.startedAt.toUtc(),
     endedAt: s.endedAt.toUtc(),
     mode: s.mode.name,
+    view: s.view.name,
     flexionThreshold: th('flexion'),
     twistThreshold: th('twist'),
     lateralThreshold: th('lateral'),
@@ -29,6 +31,7 @@ api.LiftSession toServer(SessionSummary s) {
     alertsTwist: s.alertCounts['twist'] ?? 0,
     alertsLateral: s.alertCounts['lateral'] ?? 0,
     alertsSpeed: s.alertCounts['speed'] ?? 0,
+    alertsStoop: s.alertCounts['stoop'] ?? 0,
     dataQualityFlags: s.dataQualityFlags,
     repCount: s.repCount,
     repsWithin: s.reps.where((r) => r.withinThresholds).length,
@@ -40,30 +43,29 @@ api.LiftSession toServer(SessionSummary s) {
           idx: r.index,
           startMs: r.startMs.round(),
           durationMs: r.durationMs.round(),
-          peakInclination: r.peak.inclination,
           peakFlexion: r.peak.flexion,
           peakTwist: r.peak.twist,
           peakLateral: r.peak.lateral,
           peakSpeed: r.peak.speed,
-          peakJerk: r.peak.jerk,
+          peakKneeFlexion: r.peak.kneeFlexion,
           flags: [for (final f in r.flags) f.name],
-        )
+        ),
     ],
   );
 }
 
-api.CalibrationProfile calibrationToServer(String id, PairCalibration c, DateTime at) =>
+api.CalibrationProfile calibrationToServer(PoseCalibration c) =>
     api.CalibrationProfile(
-      clientId: api.UuidValue.fromString(id),
+      clientId: api.UuidValue.fromString(c.id!),
       ownerId: '',
-      thoraxBias: c.thorax.bias.toList(),
-      pelvisBias: c.pelvis.bias.toList(),
-      thoraxMount: c.thorax.mount.toList(),
-      pelvisMount: c.pelvis.mount.toList(),
-      thoraxGyroNoiseDps: c.thorax.quality.gyroNoiseDps,
-      pelvisGyroNoiseDps: c.pelvis.quality.gyroNoiseDps,
-      headingResolved: c.thorax.quality.headingResolved && c.pelvis.quality.headingResolved,
-      createdAt: at.toUtc(),
+      view: c.view.name,
+      facing: c.facing,
+      uprightDeg: c.uprightDeg,
+      shoulderTorsoRatio: c.shoulderTorsoRatio,
+      hipTorsoRatio: c.hipTorsoRatio,
+      twistOffsetDeg: c.twistOffsetDeg,
+      meanLikelihood: c.meanLikelihood,
+      createdAt: (c.createdAt ?? DateTime.now()).toUtc(),
     );
 
 /// Uploads queued sessions when signed in. Uploads are idempotent on the
@@ -103,9 +105,12 @@ class SyncService {
           await store.dequeue(id);
           continue;
         }
-        if (cal != null && s.calibrationId == cal.id && !_syncedCalibrations.contains(cal.id)) {
-          await uploadCalibration(calibrationToServer(cal.id, cal.cal, cal.at));
-          _syncedCalibrations.add(cal.id);
+        if (cal != null &&
+            cal.id != null &&
+            s.calibrationId == cal.id &&
+            !_syncedCalibrations.contains(cal.id)) {
+          await uploadCalibration(calibrationToServer(cal));
+          _syncedCalibrations.add(cal.id!);
         }
         await uploadSession(toServer(s));
         await store.dequeue(id);
@@ -125,8 +130,9 @@ class SyncService {
   }
 
   /// Exponential backoff: 5 s, 10 s, ... capped at 10 min.
-  Duration get nextDelay =>
-      Duration(seconds: math.min(600, 5 * math.pow(2, math.max(0, _failures - 1)).toInt()));
+  Duration get nextDelay => Duration(
+    seconds: math.min(600, 5 * math.pow(2, math.max(0, _failures - 1)).toInt()),
+  );
 
   void _scheduleRetry() {
     _retry?.cancel();

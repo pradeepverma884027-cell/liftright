@@ -24,7 +24,6 @@ import 'data_export.dart' as _ihhublgx;
 import 'lift_right_exception.dart' as _iets3626;
 import 'lift_session.dart' as _ik2vgyss;
 import 'rep_record.dart' as _iurai6k7;
-import 'sensor_pair.dart' as _i5vkjsor;
 import 'share_grant.dart' as _ix6ekk0g;
 import 'team.dart' as _iigd95ic;
 import 'team_aggregate.dart' as _ifi02tl5;
@@ -36,7 +35,6 @@ export 'data_export.dart';
 export 'lift_right_exception.dart';
 export 'lift_session.dart';
 export 'rep_record.dart';
-export 'sensor_pair.dart';
 export 'share_grant.dart';
 export 'team.dart';
 export 'team_aggregate.dart';
@@ -63,7 +61,6 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iets3626.LiftRightException>,
           _isc.getType<_ik2vgyss.LiftSession>,
           _isc.getType<_iurai6k7.RepRecord>,
-          _isc.getType<_i5vkjsor.SensorPair>,
           _isc.getType<_ix6ekk0g.ShareGrant>,
           _isc.getType<_iigd95ic.Team>,
           _isc.getType<_ifi02tl5.TeamAggregate>,
@@ -75,13 +72,11 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iets3626.LiftRightException?>,
           _isc.getType<_ik2vgyss.LiftSession?>,
           _isc.getType<_iurai6k7.RepRecord?>,
-          _isc.getType<_i5vkjsor.SensorPair?>,
           _isc.getType<_ix6ekk0g.ShareGrant?>,
           _isc.getType<_iigd95ic.Team?>,
           _isc.getType<_ifi02tl5.TeamAggregate?>,
           _isc.getType<_ieh36xwc.TeamProfile?>,
           _isc.getType<_iy88a0nt.UserSettings?>,
-          _isc.getType<List<double>>,
           _isc.getType<List<_ik2vgyss.LiftSession>>,
           _isc.getType<List<_ikb30yzz.CalibrationProfile>>,
           _isc.getType<List<_ix6ekk0g.ShareGrant>>,
@@ -102,7 +97,6 @@ class Protocol extends _isc.SerializationManager
           'LiftRightException',
           'LiftSession',
           'RepRecord',
-          'SensorPair',
           'ShareGrant',
           'Team',
           'TeamAggregate',
@@ -153,9 +147,6 @@ class Protocol extends _isc.SerializationManager
     if (t == _iurai6k7.RepRecord) {
       return _iurai6k7.RepRecord.fromJson(data) as T;
     }
-    if (t == _i5vkjsor.SensorPair) {
-      return _i5vkjsor.SensorPair.fromJson(data) as T;
-    }
     if (t == _ix6ekk0g.ShareGrant) {
       return _ix6ekk0g.ShareGrant.fromJson(data) as T;
     }
@@ -192,9 +183,6 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_iurai6k7.RepRecord?>()) {
       return (data != null ? _iurai6k7.RepRecord.fromJson(data) : null) as T;
     }
-    if (t == _isc.getType<_i5vkjsor.SensorPair?>()) {
-      return (data != null ? _i5vkjsor.SensorPair.fromJson(data) : null) as T;
-    }
     if (t == _isc.getType<_ix6ekk0g.ShareGrant?>()) {
       return (data != null ? _ix6ekk0g.ShareGrant.fromJson(data) : null) as T;
     }
@@ -210,9 +198,6 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_iy88a0nt.UserSettings?>()) {
       return (data != null ? _iy88a0nt.UserSettings.fromJson(data) : null) as T;
-    }
-    if (t == List<double>) {
-      return (data as List).map((e) => deserialize<double>(e)).toList() as T;
     }
     if (t == List<_ik2vgyss.LiftSession>) {
       return (data as List)
@@ -282,7 +267,6 @@ class Protocol extends _isc.SerializationManager
       _iets3626.LiftRightException => 'LiftRightException',
       _ik2vgyss.LiftSession => 'LiftSession',
       _iurai6k7.RepRecord => 'RepRecord',
-      _i5vkjsor.SensorPair => 'SensorPair',
       _ix6ekk0g.ShareGrant => 'ShareGrant',
       _iigd95ic.Team => 'Team',
       _ifi02tl5.TeamAggregate => 'TeamAggregate',
@@ -314,8 +298,6 @@ class Protocol extends _isc.SerializationManager
         return 'LiftSession';
       case _iurai6k7.RepRecord():
         return 'RepRecord';
-      case _i5vkjsor.SensorPair():
-        return 'SensorPair';
       case _ix6ekk0g.ShareGrant():
         return 'ShareGrant';
       case _iigd95ic.Team():
@@ -365,9 +347,6 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'RepRecord') {
       return deserialize<_iurai6k7.RepRecord>(data['data']);
-    }
-    if (dataClassName == 'SensorPair') {
-      return deserialize<_i5vkjsor.SensorPair>(data['data']);
     }
     if (dataClassName == 'ShareGrant') {
       return deserialize<_ix6ekk0g.ShareGrant>(data['data']);

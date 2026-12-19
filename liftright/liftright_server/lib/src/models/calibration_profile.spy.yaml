@@ -1,17 +1,19 @@
-### Calibration used by sessions (PRD §09). Client generates clientId.
+### Camera calibration (neutral standing reference). Geometry only: no image
+### or keypoints are uploaded. Client generates clientId.
 class: CalibrationProfile
 table: calibration_profile
 fields:
   clientId: UuidValue
   ownerId: String
-  sensorPairId: int?
-  thoraxBias: List<double>
-  pelvisBias: List<double>
-  thoraxMount: List<double>
-  pelvisMount: List<double>
-  thoraxGyroNoiseDps: double
-  pelvisGyroNoiseDps: double
-  headingResolved: bool
+  ### side | front
+  view: String
+  ### +1 lifter faces image-right, -1 image-left (side view)
+  facing: int
+  uprightDeg: double
+  shoulderTorsoRatio: double
+  hipTorsoRatio: double
+  twistOffsetDeg: double
+  meanLikelihood: double
   createdAt: DateTime
 indexes:
   calibration_client_idx:

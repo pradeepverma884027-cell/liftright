@@ -3,16 +3,17 @@ import 'dart:convert';
 import 'package:liftright_core/liftright_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// On-device persistence. Raw IMU data is never stored here or uploaded;
-/// only calibration and session summaries (PRD §09/B-02).
+/// On-device persistence. Video and keypoints are never stored here or
+/// uploaded; only calibration geometry and session summaries (PRD §09/B-02).
 class LocalStore {
   final SharedPreferences prefs;
   LocalStore(this.prefs);
 
-  static Future<LocalStore> open() async => LocalStore(await SharedPreferences.getInstance());
+  static Future<LocalStore> open() async =>
+      LocalStore(await SharedPreferences.getInstance());
 
   static const _kSettings = 'settings.v1',
-      _kCal = 'calibration.v1',
+      _kCal = 'calibration.v2',
       _kSessions = 'sessions.v1',
       _kQueue = 'syncQueue.v1',
       _kOnboard = 'onboarding.v1',
@@ -21,7 +22,8 @@ class LocalStore {
   // ---- settings ----
   Map<String, dynamic> get settings =>
       jsonDecode(prefs.getString(_kSettings) ?? '{}') as Map<String, dynamic>;
-  Future<void> saveSettings(Map<String, dynamic> s) => prefs.setString(_kSettings, jsonEncode(s));
+  Future<void> saveSettings(Map<String, dynamic> s) =>
+      prefs.setString(_kSettings, jsonEncode(s));
 
   bool get onboardingDone => prefs.getBool(_kOnboard) ?? false;
   Future<void> setOnboardingDone() => prefs.setBool(_kOnboard, true);
@@ -30,35 +32,27 @@ class LocalStore {
   Future<void> setRetentionDays(int d) => prefs.setInt(_kRetention, d);
 
   // ---- calibration ----
-  ({String id, PairCalibration cal, DateTime at})? get calibration {
+  PoseCalibration? get calibration {
     final s = prefs.getString(_kCal);
     if (s == null) return null;
-    final j = jsonDecode(s) as Map<String, dynamic>;
-    return (
-      id: j['id'] as String,
-      at: DateTime.parse(j['at'] as String),
-      cal: PairCalibration(
-        SensorCalibration.fromJson(j['thorax'] as Map<String, dynamic>),
-        SensorCalibration.fromJson(j['pelvis'] as Map<String, dynamic>),
-      ),
-    );
+    try {
+      return PoseCalibration.fromJson(jsonDecode(s) as Map<String, dynamic>);
+    } catch (_) {
+      return null; // older format: recalibrate
+    }
   }
 
-  Future<void> saveCalibration(String id, PairCalibration c, DateTime at) =>
-      prefs.setString(
-          _kCal,
-          jsonEncode({
-            'id': id,
-            'at': at.toUtc().toIso8601String(),
-            'thorax': c.thorax.toJson(),
-            'pelvis': c.pelvis.toJson(),
-          }));
+  Future<void> saveCalibration(PoseCalibration c) =>
+      prefs.setString(_kCal, jsonEncode(c.toJson()));
+  Future<void> clearCalibration() => prefs.remove(_kCal);
 
   // ---- sessions (local history) ----
   List<SessionSummary> get sessions {
     final raw = prefs.getStringList(_kSessions) ?? const [];
-    return [for (final s in raw) SessionSummary.fromJson(jsonDecode(s) as Map<String, dynamic>)]
-      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    return [
+      for (final s in raw)
+        SessionSummary.fromJson(jsonDecode(s) as Map<String, dynamic>),
+    ]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
   }
 
   Future<void> addSession(SessionSummary s) async {
@@ -77,7 +71,9 @@ class LocalStore {
 
   /// Local retention mirrors the server rule (B-06). Returns deleted count.
   Future<int> purgeOld({DateTime? now}) async {
-    final cutoff = (now ?? DateTime.now()).subtract(Duration(days: retentionDays));
+    final cutoff = (now ?? DateTime.now()).subtract(
+      Duration(days: retentionDays),
+    );
     final all = sessions;
     final old = all.where((s) => s.startedAt.isBefore(cutoff)).toList();
     for (final s in old) {
@@ -99,15 +95,22 @@ class LocalStore {
 
   /// "Delete all" on the device (S-04).
   Future<void> wipe() async {
-    for (final k in [_kSettings, _kCal, _kSessions, _kQueue, _kOnboard, _kRetention]) {
+    for (final k in [
+      _kSettings,
+      _kCal,
+      _kSessions,
+      _kQueue,
+      _kOnboard,
+      _kRetention,
+    ]) {
       await prefs.remove(k);
     }
   }
 
   String exportJson() => const JsonEncoder.withIndent('  ').convert({
-        'exportedAt': DateTime.now().toUtc().toIso8601String(),
-        'settings': settings,
-        'retentionDays': retentionDays,
-        'sessions': [for (final s in sessions) s.toJson()],
-      });
+    'exportedAt': DateTime.now().toUtc().toIso8601String(),
+    'settings': settings,
+    'retentionDays': retentionDays,
+    'sessions': [for (final s in sessions) s.toJson()],
+  });
 }

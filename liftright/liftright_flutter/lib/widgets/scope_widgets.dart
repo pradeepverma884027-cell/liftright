@@ -5,18 +5,19 @@ import 'package:liftright_core/liftright_core.dart';
 import '../theme.dart';
 
 Color channelColor(Channel c) => switch (c) {
-      Channel.flexion => Scope.flex,
-      Channel.twist || Channel.lateral => Scope.asym,
-      Channel.speed || Channel.jerk => Scope.speed,
-    };
+  Channel.flexion => Scope.flex,
+  Channel.twist || Channel.lateral => Scope.asym,
+  Channel.speed => Scope.speed,
+  Channel.stoop => Scope.warn,
+};
 
 String channelLabel(Channel c) => switch (c) {
-      Channel.flexion => 'FLEXION',
-      Channel.twist => 'TWIST',
-      Channel.lateral => 'SIDE BEND',
-      Channel.speed => 'SPEED',
-      Channel.jerk => 'JERK',
-    };
+  Channel.flexion => 'FLEXION',
+  Channel.twist => 'TWIST',
+  Channel.lateral => 'SIDE BEND',
+  Channel.speed => 'SPEED',
+  Channel.stoop => 'STOOP',
+};
 
 /// Horizontal meter for one channel: value bar, threshold tick, red when active.
 class ChannelBar extends StatelessWidget {
@@ -45,43 +46,80 @@ class ChannelBar extends StatelessWidget {
     final v = value.abs().clamp(0, max) / max;
     final t = threshold / max;
     return Semantics(
-      label: '$label ${value.abs().toStringAsFixed(0)} $unit, threshold ${threshold.toStringAsFixed(0)}'
+      label:
+          '$label ${value.abs().toStringAsFixed(0)} $unit, threshold ${threshold.toStringAsFixed(0)}'
           '${active ? ', over threshold' : ''}',
       child: Opacity(
         opacity: enabled ? 1 : 0.35,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 8),
-            Text(label, style: labelStyle),
-            const Spacer(),
-            Text('${value.abs().toStringAsFixed(0)}$unit',
-                style: monoStyle.copyWith(
-                    fontSize: 22, fontWeight: FontWeight.w700, color: active ? Scope.error : Scope.text)),
-            Text('  / ${threshold.toStringAsFixed(0)}$unit', style: labelStyle),
-          ]),
-          const SizedBox(height: 6),
-          LayoutBuilder(builder: (ctx, c) {
-            return SizedBox(
-              height: 18,
-              child: Stack(children: [
-                Container(decoration: BoxDecoration(color: Scope.surface2, borderRadius: BorderRadius.circular(3))),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 80),
-                  width: c.maxWidth * v,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
                   decoration: BoxDecoration(
-                      color: active ? Scope.error : color, borderRadius: BorderRadius.circular(3)),
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
                 ),
-                Positioned(
-                  left: (c.maxWidth * t).clamp(0, c.maxWidth - 2),
-                  top: 0,
-                  bottom: 0,
-                  child: Container(width: 2, color: Scope.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: labelStyle,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ]),
-            );
-          }),
-        ]),
+                Text(
+                  '${value.abs().toStringAsFixed(0)}$unit',
+                  style: monoStyle.copyWith(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: active ? Scope.error : Scope.text,
+                  ),
+                ),
+                Text(
+                  '  / ${threshold.toStringAsFixed(0)}$unit',
+                  style: labelStyle,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (ctx, c) {
+                return SizedBox(
+                  height: 18,
+                  child: Stack(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Scope.surface2,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 80),
+                        width: c.maxWidth * v,
+                        decoration: BoxDecoration(
+                          color: active ? Scope.error : color,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      Positioned(
+                        left: (c.maxWidth * t).clamp(0, c.maxWidth - 2),
+                        top: 0,
+                        bottom: 0,
+                        child: Container(width: 2, color: Scope.accent),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -107,11 +145,17 @@ class ScopePainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
     const yMin = -15.0, yMax = 75.0;
-    double y(double v) => size.height - (v.clamp(yMin, yMax) - yMin) / (yMax - yMin) * size.height;
+    double y(double v) =>
+        size.height -
+        (v.clamp(yMin, yMax) - yMin) / (yMax - yMin) * size.height;
     final th = Paint()
       ..color = Scope.accent.withValues(alpha: 0.7)
       ..strokeWidth = 1;
-    for (final v in [cfg.flexionThresholdDeg, cfg.twistThresholdDeg, cfg.speedThresholdDps / 2]) {
+    for (final v in [
+      cfg.flexionThresholdDeg,
+      cfg.twistThresholdDeg,
+      cfg.speedThresholdDps / 2,
+    ]) {
       _dashed(canvas, y(v), size.width, th);
     }
     if (frames.length < 2) return;
@@ -123,11 +167,12 @@ class ScopePainter extends CustomPainter {
         p.lineTo(x(i), y(f(frames[i])));
       }
       canvas.drawPath(
-          p,
-          Paint()
-            ..color = c
-            ..strokeWidth = w
-            ..style = PaintingStyle.stroke);
+        p,
+        Paint()
+          ..color = c
+          ..strokeWidth = w
+          ..style = PaintingStyle.stroke,
+      );
     }
 
     trace((f) => f.speed.abs() / 2, Scope.speed, 1.5);
@@ -150,20 +195,38 @@ class MetricTile extends StatelessWidget {
   final String value;
   final String? sub;
   final Color? color;
-  const MetricTile({super.key, required this.label, required this.value, this.sub, this.color});
+  const MetricTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.sub,
+    this.color,
+  });
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label.toUpperCase(), style: labelStyle),
-            const SizedBox(height: 6),
-            Text(value,
-                style: monoStyle.copyWith(fontSize: 26, fontWeight: FontWeight.w700, color: color ?? Scope.accent)),
-            if (sub != null) ...[const SizedBox(height: 4), Text(sub!, style: labelStyle.copyWith(letterSpacing: 0))],
-          ]),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label.toUpperCase(), style: labelStyle),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: monoStyle.copyWith(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              color: color ?? Scope.accent,
+            ),
+          ),
+          if (sub != null) ...[
+            const SizedBox(height: 4),
+            Text(sub!, style: labelStyle.copyWith(letterSpacing: 0)),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 class SectionHeader extends StatelessWidget {
@@ -172,13 +235,19 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader(this.eyebrow, this.title, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(eyebrow, style: labelStyle.copyWith(color: Scope.accent)),
-          const SizedBox(height: 2),
-          Text(title, style: monoStyle.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
-        ]),
-      );
+    padding: const EdgeInsets.only(top: 20, bottom: 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(eyebrow, style: labelStyle.copyWith(color: Scope.accent)),
+        const SizedBox(height: 2),
+        Text(
+          title,
+          style: monoStyle.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Required wording on every result screen (G10 copy rule).
@@ -186,15 +255,15 @@ class BoundaryNote extends StatelessWidget {
   const BoundaryNote({super.key});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          border: const Border(left: BorderSide(color: Scope.warn, width: 3)),
-          color: Scope.warn.withValues(alpha: 0.08),
-        ),
-        child: const Text(
-          'LiftRight measures movement against your thresholds. It does not diagnose, '
-          'predict injury, or tell you how much to lift. "Within thresholds" is not a safety rating.',
-          style: TextStyle(color: Scope.muted, fontSize: 13),
-        ),
-      );
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      border: const Border(left: BorderSide(color: Scope.warn, width: 3)),
+      color: Scope.warn.withValues(alpha: 0.08),
+    ),
+    child: const Text(
+      'LiftRight measures movement against your thresholds from camera keypoints. It does not '
+      'diagnose, predict injury, or tell you how much to lift. "Within thresholds" is not a safety rating.',
+      style: TextStyle(color: Scope.muted, fontSize: 13),
+    ),
+  );
 }

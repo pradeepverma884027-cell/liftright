@@ -1,69 +1,11 @@
 import 'dart:math' as math;
 import 'calibration.dart';
 import 'config.dart';
-import 'math.dart';
+import 'pose.dart';
 
-enum Channel { flexion, twist, lateral, speed, jerk }
-
-/// 6-axis Mahony complementary filter (no magnetometer).
-class OrientationFilter {
-  final PipelineConfig cfg;
-  Quat q = Quat.identity;
-  Vec3 _integ = Vec3.zero;
-  bool _init = false;
-  OrientationFilter(this.cfg);
-
-  Quat update(Vec3 acc, Vec3 gyro, double dt) {
-    final am = acc.norm;
-    if (!_init && am > 0) {
-      final au = acc * (1 / am);
-      final axis = au.cross(Vec3.up);
-      final ang = math.acos(au.z.clamp(-1.0, 1.0));
-      q = axis.norm < 1e-9 ? Quat.identity : Quat.axisAngle(axis, ang);
-      _init = true;
-    }
-    var g = gyro;
-    if (am > 0 && (am - gravity).abs() / gravity < cfg.accelTrust) {
-      final a = acc * (1 / am);
-      final e = a.cross(q.upInBody);
-      _integ = _integ + e * (cfg.ki * dt);
-      g = g + e * cfg.kp + _integ;
-    }
-    final dq = q * Quat(0, g.x, g.y, g.z);
-    q = Quat(q.w + 0.5 * dq.w * dt, q.x + 0.5 * dq.x * dt,
-            q.y + 0.5 * dq.y * dt, q.z + 0.5 * dq.z * dt)
-        .normalized;
-    return q;
-  }
-}
-
-/// 2nd-order Butterworth low-pass (bilinear transform).
-class Lowpass {
-  late final double _b0, _b1, _b2, _a1, _a2;
-  double? _x1;
-  double _x2 = 0, _y1 = 0, _y2 = 0;
-  Lowpass(double fc, double fs) {
-    final k = math.tan(math.pi * fc / fs), k2 = k * k, r = math.sqrt2;
-    final a0 = 1 + r * k + k2;
-    _b0 = k2 / a0;
-    _b1 = 2 * k2 / a0;
-    _b2 = k2 / a0;
-    _a1 = 2 * (k2 - 1) / a0;
-    _a2 = (1 - r * k + k2) / a0;
-  }
-  double call(double x) {
-    if (_x1 == null) {
-      _x1 = _x2 = _y1 = _y2 = x;
-      return x;
-    }
-    final y = _b0 * x + _b1 * _x1! + _b2 * _x2 - _a1 * _y1 - _a2 * _y2;
-    _x2 = _x1!;
-    _x1 = x;
-    _y2 = _y1;
-    _y1 = y;
-    return y;
-  }
-}
+/// Coaching channels. All values are computed with fixed formulas from pose
+/// keypoints; the only learned component is the keypoint detector itself.
+enum Channel { flexion, twist, lateral, speed, stoop }
 
 /// Threshold channel with debounce, hysteresis and refractory period.
 class ThresholdChannel {
@@ -72,16 +14,18 @@ class ThresholdChannel {
   double? _aboveSince;
   bool active = false;
   double _lastFired = double.negativeInfinity;
-  ThresholdChannel(this.threshold, this.cfg);
+  final double debounceMs;
+  ThresholdChannel(this.threshold, this.cfg, {double? debounceMs})
+      : debounceMs = debounceMs ?? cfg.debounceMs;
 
   /// Returns true when an alert fires on this sample.
   bool update(double value, double tMs) {
-    final v = value.abs();
+    final v = value.isNaN ? 0.0 : value.abs();
     var fired = false;
     if (!active) {
       if (v > threshold) {
         _aboveSince ??= tMs;
-        if (tMs - _aboveSince! >= cfg.debounceMs) {
+        if (tMs - _aboveSince! >= debounceMs) {
           active = true;
           if (tMs - _lastFired >= cfg.refractoryMs) {
             fired = true;
@@ -97,18 +41,29 @@ class ThresholdChannel {
     }
     return fired;
   }
+
+  /// Forget a partial debounce (used when tracking is lost).
+  void pause() => _aboveSince = null;
 }
 
+/// Per-rep peaks. [lateral] and [kneeFlexion] are null when the camera view
+/// can't measure them.
 class RepPeak {
-  double inclination = 0, flexion = 0, twist = 0, lateral = 0, speed = 0, jerk = 0;
-  Map<String, double> toJson() => {
-        'inclination': inclination,
+  double flexion = 0, twist = 0, speed = 0;
+  double? lateral, kneeFlexion;
+  Map<String, Object?> toJson() => {
         'flexion': flexion,
         'twist': twist,
         'lateral': lateral,
         'speed': speed,
-        'jerk': jerk,
+        'kneeFlexion': kneeFlexion,
       };
+  static RepPeak fromJson(Map<String, dynamic> j) => RepPeak()
+    ..flexion = (j['flexion'] as num).toDouble()
+    ..twist = (j['twist'] as num).toDouble()
+    ..speed = (j['speed'] as num).toDouble()
+    ..lateral = (j['lateral'] as num?)?.toDouble()
+    ..kneeFlexion = (j['kneeFlexion'] as num?)?.toDouble();
 }
 
 class RepEvent {
@@ -127,26 +82,33 @@ class RepEvent {
       };
 }
 
+/// Time in ISO 11226 trunk-inclination bands, seconds.
 class Exposure {
-  double neutral = 0, moderate = 0, awkward = 0; // seconds, ISO 11226 bands
+  double neutral = 0, moderate = 0, awkward = 0;
   Map<String, double> toJson() =>
       {'neutral': neutral, 'moderate': moderate, 'awkward': awkward};
 }
 
 class Frame {
-  final double tMs, inclination, flexion, lateral, twist, speed, jerk;
+  final double tMs;
+
+  /// False when the trunk keypoints weren't seen; values are then the last
+  /// known ones and no cues are given.
+  final bool tracking;
+  final double flexion, twist, speed;
+  final double? lateral, kneeFlexion;
   final Map<Channel, bool> active;
   final List<Channel> alerts;
   final RepEvent? rep;
   final int repCount;
   const Frame({
     required this.tMs,
-    required this.inclination,
+    required this.tracking,
     required this.flexion,
-    required this.lateral,
     required this.twist,
     required this.speed,
-    required this.jerk,
+    required this.lateral,
+    required this.kneeFlexion,
     required this.active,
     required this.alerts,
     required this.rep,
@@ -154,109 +116,133 @@ class Frame {
   });
 }
 
-/// Raw sample pair kept for on-device replay (F-08).
-class RawPair {
-  final double tMs;
-  final ImuSample thorax, pelvis;
-  const RawPair(this.tMs, this.thorax, this.pelvis);
-}
-
-/// The full deterministic pipeline. Feed paired samples at [PipelineConfig.sampleRateHz].
-class LiftPipeline {
+/// Camera pipeline: pose keypoints in, channel values, cues and reps out.
+class PosePipeline {
   final PipelineConfig cfg;
-  final PairCalibration cal;
-  final double _dt;
-  late final OrientationFilter _fT = OrientationFilter(cfg), _fP = OrientationFilter(cfg);
-  late final List<Lowpass> _lpAcc =
-      List.generate(3, (_) => Lowpass(cfg.jerkLowpassHz, cfg.sampleRateHz));
-  late final Lowpass _lpJerk = Lowpass(cfg.jerkLowpassHz, cfg.sampleRateHz);
-  late final ThresholdChannel _chFlex = ThresholdChannel(cfg.flexionThresholdDeg, cfg),
+  final PoseCalibration cal;
+  final int ringSeconds;
+
+  late final OneEuro _fFlex = _euro(), _fLat = _euro(), _fKnee = _euro();
+  late final OneEuro _fTwist =
+      OneEuro(cfg.twistMinCutoffHz, cfg.twistBeta, cfg.filterDCutoffHz);
+  late final Ema _fSpeed = Ema(cfg.speedCutoffHz);
+  late final ThresholdChannel _chFlex =
+          ThresholdChannel(cfg.flexionThresholdDeg, cfg),
       _chTwist = ThresholdChannel(cfg.twistThresholdDeg, cfg),
       _chLat = ThresholdChannel(cfg.lateralThresholdDeg, cfg),
-      _chSpeed = ThresholdChannel(cfg.speedThresholdDps, cfg),
-      _chJerk = ThresholdChannel(cfg.jerkThreshold, cfg);
+      _chSpeed = ThresholdChannel(cfg.speedThresholdDps, cfg,
+          debounceMs: cfg.debounceMs / 2),
+      _chStoop = ThresholdChannel(cfg.stoopTrunkDeg, cfg);
 
-  Vec3? _prevAccF;
-  double _twist = 0, _tMs = 0;
-  double? _stillSince, _slipSince;
+  double? _lastT, _lastTracked, _prevFlex, _viewOddSince, _lastRaw, _lastRawT;
+  int glitchFrames = 0;
+  double _flex = 0, _twist = 0, _speed = 0;
+  double? _lat, _knee;
   bool _inRep = false;
   double _repStart = 0;
   RepPeak _peak = RepPeak();
   Set<Channel> _flags = {};
   int repCount = 0;
+  double trackedMs = 0, lostMs = 0;
   final Exposure exposure = Exposure();
   final Map<Channel, int> alertCounts = {for (final c in Channel.values) c: 0};
-  final Set<String> dataQualityFlags = {};
-  bool slipSuspected = false;
+  final Set<String> _flagsQ = {};
+  final List<PoseFrame> _ring = [];
 
-  /// Ring buffer of the last [ringSeconds] of raw samples (F-08).
-  final int ringSeconds;
-  final List<RawPair> _ring = [];
+  PosePipeline(
+      {this.cfg = const PipelineConfig(),
+      required this.cal,
+      this.ringSeconds = 10});
 
-  LiftPipeline({this.cfg = const PipelineConfig(), this.cal = PairCalibration.identity, this.ringSeconds = 10})
-      : _dt = 1 / cfg.sampleRateHz;
+  OneEuro _euro() =>
+      OneEuro(cfg.filterMinCutoffHz, cfg.filterBeta, cfg.filterDCutoffHz);
 
-  double get elapsedMs => _tMs;
-  List<RawPair> get ringBuffer => List.unmodifiable(_ring);
+  bool get canMeasureLateral => cal.view == CameraView.front;
+  bool get canMeasureStoop => cal.view == CameraView.side;
 
-  Frame push(ImuSample thoraxRaw, ImuSample pelvisRaw) {
-    _tMs += _dt * 1000;
-    _ring.add(RawPair(_tMs, thoraxRaw, pelvisRaw));
-    final maxRing = (ringSeconds * cfg.sampleRateHz).round();
-    if (_ring.length > maxRing) _ring.removeRange(0, _ring.length - maxRing);
+  /// Keypoints of the last [ringSeconds], for on-device replay (F-08).
+  List<PoseFrame> get ringBuffer => List.unmodifiable(_ring);
 
-    final th = cal.thorax.apply(thoraxRaw);
-    final pv = cal.pelvis.apply(pelvisRaw);
-    final qt = _fT.update(th.acc, th.gyro, _dt);
-    final qp = _fP.update(pv.acc, pv.gyro, _dt);
+  /// Data-quality flags for the session summary.
+  Set<String> get dataQualityFlags {
+    final total = trackedMs + lostMs;
+    return {
+      ..._flagsQ,
+      if (total > 0 && lostMs / total > 0.1) 'tracking_lost',
+    };
+  }
 
-    final inclination = qt.pitchDeg;
-    final flexion = qt.pitchDeg - qp.pitchDeg;
-    final lateral = qt.rollDeg - qp.rollDeg;
-
-    _twist += (qt.upInBody.dot(th.gyro) - qp.upInBody.dot(pv.gyro)) * _dt * rad2deg;
-    final still = th.gyro.norm * rad2deg < cfg.stillGyroDps &&
-        pv.gyro.norm * rad2deg < cfg.stillGyroDps;
-    if (still && inclination.abs() < cfg.uprightDeg) {
-      _stillSince ??= _tMs;
-      if (_tMs - _stillSince! >= cfg.stillMs) {
-        _twist *= math.exp(-_dt / cfg.twistRelaxTauS);
-      }
-    } else {
-      _stillSince = null;
+  Frame push(PoseFrame f) {
+    final t = f.tMs;
+    final dt = _lastT == null ? 0.0 : math.max(0.0, t - _lastT!);
+    _lastT = t;
+    _ring.add(f);
+    while (_ring.isNotEmpty && t - _ring.first.tMs > ringSeconds * 1000) {
+      _ring.removeAt(0);
     }
 
-    // F-06 slip detection: still and upright, yet pelvis tilted or thorax rolled
-    // beyond slipDeg from the calibrated neutral for slipMs.
-    final slipNow = still &&
-        inclination.abs() < cfg.uprightDeg &&
-        (qp.pitchDeg.abs() > cfg.slipDeg ||
-            qp.rollDeg.abs() > cfg.slipDeg ||
-            qt.rollDeg.abs() > cfg.slipDeg);
-    if (slipNow) {
-      _slipSince ??= _tMs;
-      if (_tMs - _slipSince! >= cfg.slipMs && !slipSuspected) {
-        slipSuspected = true;
-        dataQualityFlags.add('possible_sensor_slip');
-      }
+    if (!f.hasAll(trunkLandmarks, cfg.minLikelihood)) return _lost(t, dt);
+    _lastTracked = t;
+    trackedMs += dt;
+
+    final ls = f.lm[Lm.leftShoulder]!, rs = f.lm[Lm.rightShoulder]!;
+    final lh = f.lm[Lm.leftHip]!, rh = f.lm[Lm.rightHip]!;
+    final sm = mid(ls, rs), hm = mid(lh, rh), v = sm - hm;
+    final rel = wrapDeg(uprightAngleDeg(v) - cal.uprightDeg);
+
+    double flexRaw;
+    double? latRaw;
+    if (cal.view == CameraView.side) {
+      flexRaw = rel * cal.facing;
     } else {
-      _slipSince = null;
+      // Front view: the trunk looks shorter as it bends toward the camera.
+      final ratio = (v.length2d / cal.trunkLengthPx).clamp(0.0, 1.0);
+      final mag = math.acos(ratio) * rad2deg;
+      final leaningBack = v.z > 0.15 * cal.trunkLengthPx;
+      flexRaw = leaningBack ? -mag : mag;
+      latRaw = rel;
     }
 
-    final speed = th.gyro.y * rad2deg;
+    // Keypoint glitch gate: a trunk angle jump no human can make in one frame
+    // is dropped, and speed is not computed across it.
+    final rawPrev = _lastRaw, rawPrevT = _lastRawT;
+    _lastRaw = flexRaw;
+    _lastRawT = t;
+    if (rawPrev != null && t > rawPrevT!) {
+      final rate = (flexRaw - rawPrev).abs() / ((t - rawPrevT) / 1000);
+      if (rate > cfg.maxTrunkRateDps) {
+        glitchFrames++;
+        _prevFlex = null;
+        return _frame(t, true, const [], null);
+      }
+    }
 
-    final accF = Vec3(_lpAcc[0](th.acc.x), _lpAcc[1](th.acc.y), _lpAcc[2](th.acc.z));
-    var jerk = 0.0;
-    if (_prevAccF != null) jerk = _lpJerk((accF - _prevAccF!).norm / _dt);
-    _prevAccF = accF;
+    var twistRaw = wrapDeg(axialTwistDeg(ls, rs, lh, rh) - cal.twistOffsetDeg);
+    // Pose models occasionally swap left and right; a twist past 90 degrees
+    // is physically implausible, so treat it as a swap.
+    if (twistRaw.abs() > 90) twistRaw = wrapDeg(twistRaw + 180);
 
-    final absInc = inclination.abs();
-    if (inclination < 0 || absInc > 60) {
-      exposure.awkward += _dt;
-    } else if (absInc > 20) {
-      exposure.moderate += _dt;
+    double? kneeRaw;
+    if (cal.view == CameraView.side) kneeRaw = _kneeFlexion(f);
+
+    final flex = _flex = _fFlex(flexRaw, t);
+    _twist = _fTwist(twistRaw, t);
+    _lat = latRaw == null ? null : _fLat(latRaw, t);
+    _knee = kneeRaw == null ? null : _fKnee(kneeRaw, t);
+    if (_prevFlex != null && dt > 0) {
+      _speed = _fSpeed((flex - _prevFlex!) / (dt / 1000), t);
+    }
+    _prevFlex = flex;
+
+    _checkView(t, f, v);
+
+    final sec = dt / 1000;
+    if (flex < -10 || flex > 60) {
+      exposure.awkward += sec;
+    } else if (flex > 20) {
+      exposure.moderate += sec;
     } else {
-      exposure.neutral += _dt;
+      exposure.neutral += sec;
     }
 
     final alerts = <Channel>[];
@@ -267,34 +253,44 @@ class LiftPipeline {
       }
     }
 
-    fire(Channel.flexion, _chFlex.update(flexion, _tMs), cfg.flexionEnabled);
-    fire(Channel.twist, _chTwist.update(_twist, _tMs), cfg.asymmetryEnabled);
-    fire(Channel.lateral, _chLat.update(lateral, _tMs), cfg.asymmetryEnabled);
-    fire(Channel.speed,
-        _chSpeed.update(absInc > cfg.repStartDeg ? speed : 0, _tMs), cfg.speedEnabled);
-    fire(Channel.jerk, _chJerk.update(jerk, _tMs), cfg.jerkAlerts);
+    final stoopValue =
+        (_knee != null && _knee! < cfg.stoopKneeDeg) ? flex : 0.0;
+    fire(Channel.flexion, _chFlex.update(flex, t), cfg.flexionEnabled);
+    fire(Channel.twist, _chTwist.update(_twist, t), cfg.asymmetryEnabled);
+    fire(Channel.lateral, _chLat.update(_lat ?? 0, t),
+        cfg.asymmetryEnabled && canMeasureLateral);
+    fire(Channel.speed, _chSpeed.update(flex.abs() > 10 ? _speed : 0, t),
+        cfg.speedEnabled);
+    fire(Channel.stoop, _chStoop.update(stoopValue, t),
+        cfg.stoopEnabled && canMeasureStoop);
 
     RepEvent? rep;
-    if (!_inRep && inclination > cfg.repStartDeg) {
+    if (!_inRep && flex > cfg.repStartDeg) {
       _inRep = true;
-      _repStart = _tMs;
+      _repStart = t;
       _flags = {};
-      _peak = RepPeak();
+      _peak = RepPeak()
+        ..lateral = canMeasureLateral ? 0 : null
+        ..kneeFlexion = null;
     }
     if (_inRep) {
-      _peak
-        ..inclination = math.max(_peak.inclination, inclination)
-        ..flexion = math.max(_peak.flexion, flexion)
-        ..twist = math.max(_peak.twist, _twist.abs())
-        ..lateral = math.max(_peak.lateral, lateral.abs())
-        ..speed = math.max(_peak.speed, speed.abs())
-        ..jerk = math.max(_peak.jerk, jerk);
+      if (flex > _peak.flexion) {
+        _peak.flexion = flex;
+        _peak.kneeFlexion = _knee; // knee bend at the deepest point
+      }
+      _peak.twist = math.max(_peak.twist, _twist.abs());
+      _peak.speed = math.max(_peak.speed, _speed.abs());
+      if (_lat != null)
+        _peak.lateral = math.max(_peak.lateral ?? 0, _lat!.abs());
       if (_chFlex.active && cfg.flexionEnabled) _flags.add(Channel.flexion);
       if (_chTwist.active && cfg.asymmetryEnabled) _flags.add(Channel.twist);
-      if (_chLat.active && cfg.asymmetryEnabled) _flags.add(Channel.lateral);
+      if (_chLat.active && cfg.asymmetryEnabled && canMeasureLateral)
+        _flags.add(Channel.lateral);
       if (_chSpeed.active && cfg.speedEnabled) _flags.add(Channel.speed);
-      if (inclination < cfg.repEndDeg) {
-        final duration = _tMs - _repStart;
+      if (_chStoop.active && cfg.stoopEnabled && canMeasureStoop)
+        _flags.add(Channel.stoop);
+      if (flex < cfg.repEndDeg) {
+        final duration = t - _repStart;
         _inRep = false;
         if (duration >= cfg.repMinMs) {
           repCount += 1;
@@ -302,25 +298,77 @@ class LiftPipeline {
         }
       }
     }
-
-    return Frame(
-      tMs: _tMs,
-      inclination: inclination,
-      flexion: flexion,
-      lateral: lateral,
-      twist: _twist,
-      speed: speed,
-      jerk: jerk,
-      active: {
-        Channel.flexion: _chFlex.active,
-        Channel.twist: _chTwist.active,
-        Channel.lateral: _chLat.active,
-        Channel.speed: _chSpeed.active,
-        Channel.jerk: _chJerk.active,
-      },
-      alerts: alerts,
-      rep: rep,
-      repCount: repCount,
-    );
+    return _frame(t, true, alerts, rep);
   }
+
+  Frame _lost(double t, double dt) {
+    lostMs += dt;
+    for (final c in [_chFlex, _chTwist, _chLat, _chSpeed, _chStoop]) {
+      c.pause();
+    }
+    if (_inRep && _lastTracked != null && t - _lastTracked! > cfg.maxGapMs) {
+      _inRep = false; // can't vouch for a rep we didn't see
+      _flagsQ.add('rep_dropped_tracking');
+    }
+    _prevFlex = null;
+    return _frame(t, false, const [], null);
+  }
+
+  double? _kneeFlexion(PoseFrame f) {
+    // Use the leg the model is more confident about (the near side).
+    double? best, bestLike;
+    for (final (h, k, a) in [
+      (Lm.leftHip, Lm.leftKnee, Lm.leftAnkle),
+      (Lm.rightHip, Lm.rightKnee, Lm.rightAnkle),
+    ]) {
+      if (!f.hasAll([h, k, a], cfg.minLikelihood)) continue;
+      final like = math.min(f.lm[k]!.likelihood, f.lm[a]!.likelihood);
+      if (bestLike == null || like > bestLike) {
+        bestLike = like;
+        best = kneeFlexionDeg(f.lm[h]!, f.lm[k]!, f.lm[a]!);
+      }
+    }
+    return best;
+  }
+
+  /// Flags a camera that moved or a lifter who turned after calibration:
+  /// while upright, the shoulder-width ratio should match the calibrated view.
+  void _checkView(double t, PoseFrame f, Landmark trunk) {
+    if (_flex.abs() > 15) {
+      _viewOddSince = null;
+      return;
+    }
+    final ratio = (f.lm[Lm.leftShoulder]! - f.lm[Lm.rightShoulder]!).length2d /
+        trunk.length2d;
+    final odd = cal.view == CameraView.side
+        ? ratio > PoseCalibration.frontRatio
+        : ratio < PoseCalibration.sideRatio;
+    if (odd) {
+      _viewOddSince ??= t;
+      if (t - _viewOddSince! >= cfg.viewChangeMs) _flagsQ.add('view_changed');
+    } else {
+      _viewOddSince = null;
+    }
+  }
+
+  Frame _frame(double t, bool tracking, List<Channel> alerts, RepEvent? rep) =>
+      Frame(
+        tMs: t,
+        tracking: tracking,
+        flexion: _flex,
+        twist: _twist,
+        speed: _speed,
+        lateral: _lat,
+        kneeFlexion: _knee,
+        active: {
+          Channel.flexion: _chFlex.active,
+          Channel.twist: _chTwist.active,
+          Channel.lateral: _chLat.active,
+          Channel.speed: _chSpeed.active,
+          Channel.stoop: _chStoop.active,
+        },
+        alerts: alerts,
+        rep: rep,
+        repCount: repCount,
+      );
 }

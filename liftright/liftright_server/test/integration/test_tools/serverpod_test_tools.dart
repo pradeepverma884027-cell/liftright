@@ -19,7 +19,6 @@ import 'package:liftright_server/src/generated/created_with_code.dart'
     as _iype7fuz;
 import 'package:liftright_server/src/generated/data_export.dart' as _iujpwdwq;
 import 'package:liftright_server/src/generated/lift_session.dart' as _imghybw1;
-import 'package:liftright_server/src/generated/sensor_pair.dart' as _i7x3sxao;
 import 'package:liftright_server/src/generated/share_grant.dart' as _ikywhor6;
 import 'package:liftright_server/src/generated/team_aggregate.dart'
     as _ieo1pdsh;
@@ -820,37 +819,6 @@ class _AccountEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<int>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-
-  _ida.Future<_i7x3sxao.SensorPair> registerSensorPair(
-    _ist.TestSessionBuilder sessionBuilder,
-    _i7x3sxao.SensorPair p,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'account',
-            method: 'registerSensorPair',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'account',
-          methodName: 'registerSensorPair',
-          parameters: _ist.testObjectToJson({'p': p}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<_i7x3sxao.SensorPair>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

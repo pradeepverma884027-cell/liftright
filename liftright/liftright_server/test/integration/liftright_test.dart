@@ -16,12 +16,11 @@ RepRecord rep(int i, {List<String> flags = const []}) => RepRecord(
       idx: i,
       startMs: i * 4000,
       durationMs: 2400,
-      peakInclination: 60,
       peakFlexion: flags.contains('flexion') ? 50 : 22,
       peakTwist: 4,
       peakLateral: 3,
       peakSpeed: 70,
-      peakJerk: 12,
+      peakKneeFlexion: 60,
       flags: flags,
     );
 
@@ -33,9 +32,10 @@ LiftSession summary({UuidValue? id, DateTime? start, List<RepRecord>? reps}) {
     startedAt: s,
     endedAt: s.add(const Duration(minutes: 30)),
     mode: 'feedback',
-    flexionThreshold: 30,
-    twistThreshold: 15,
-    lateralThreshold: 10,
+    view: 'side',
+    flexionThreshold: 45,
+    twistThreshold: 20,
+    lateralThreshold: 12,
     speedThreshold: 90,
     exposureNeutralSec: 1500,
     exposureModerateSec: 250,
@@ -44,6 +44,7 @@ LiftSession summary({UuidValue? id, DateTime? start, List<RepRecord>? reps}) {
     alertsTwist: 0,
     alertsLateral: 0,
     alertsSpeed: 0,
+    alertsStoop: 0,
     dataQualityFlags: [],
     repCount: 0,
     repsWithin: 0,
@@ -238,28 +239,42 @@ void main() {
         expect(s.consentAt, isNotNull);
       });
 
-      test('calibration upload is owner-scoped and validated', () async {
-        final pair = await endpoints.account.registerSensorPair(
-            alice,
-            SensorPair(
-                ownerId: '', thoraxId: 'AA', pelvisId: 'BB', createdAt: DateTime.now()));
-        CalibrationProfile cal(int? pairId) => CalibrationProfile(
-              clientId: const Uuid().v4obj(),
+      test('calibration upload is owner-scoped, idempotent and validated', () async {
+        CalibrationProfile cal({UuidValue? id, String view = 'side', double like = 0.9}) =>
+            CalibrationProfile(
+              clientId: id ?? const Uuid().v4obj(),
               ownerId: '',
-              sensorPairId: pairId,
-              thoraxBias: [0, 0, 0],
-              pelvisBias: [0, 0, 0],
-              thoraxMount: [1, 0, 0, 0],
-              pelvisMount: [1, 0, 0, 0],
-              thoraxGyroNoiseDps: 0.3,
-              pelvisGyroNoiseDps: 0.3,
-              headingResolved: true,
+              view: view,
+              facing: 1,
+              uprightDeg: 2.5,
+              shoulderTorsoRatio: 0.2,
+              hipTorsoRatio: 0.1,
+              twistOffsetDeg: 1,
+              meanLikelihood: like,
               createdAt: DateTime.now().toUtc(),
             );
-        final c = await endpoints.account.uploadCalibration(alice, cal(pair.id));
+        final id = const Uuid().v4obj();
+        final c = await endpoints.account.uploadCalibration(alice, cal(id: id));
         expect(c.ownerId, 'alice');
+        expect((await endpoints.account.uploadCalibration(alice, cal(id: id))).id, c.id);
         await expectLater(
-            endpoints.account.uploadCalibration(bob, cal(pair.id)), throwsCode('not_found'));
+            endpoints.account.uploadCalibration(bob, cal(id: id)), throwsCode('conflict'));
+        await expectLater(
+            endpoints.account.uploadCalibration(alice, cal(view: 'angled')), throwsCode('invalid'));
+        await expectLater(
+            endpoints.account.uploadCalibration(alice, cal(like: 2)), throwsCode('invalid'));
+      });
+
+      test('session validation: camera view and stoop flag', () async {
+        final ok = await endpoints.liftSession.upload(
+            alice, summary(reps: [rep(1, flags: ['stoop'])]));
+        expect(ok.reps!.single.flags, ['stoop']);
+        await expectLater(
+            endpoints.liftSession.upload(alice, summary().copyWith(view: 'top')),
+            throwsCode('invalid'));
+        await expectLater(
+            endpoints.liftSession.upload(alice, summary(reps: [rep(1, flags: ['jerk'])])),
+            throwsCode('invalid'));
       });
     });
   });

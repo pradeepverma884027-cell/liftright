@@ -16,7 +16,7 @@ import 'package:liftright_server/src/generated/protocol.dart' as _ivmjk2jy;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'rep_record.dart' as _iurai6k7;
 
-/// Session summary. Never contains raw IMU samples (PRD B-02).
+/// Session summary. Never contains video or keypoints (PRD B-02).
 abstract class LiftSession
     implements _is.TableRow<int?>, _is.ProtocolSerialization {
   LiftSession._({
@@ -24,6 +24,7 @@ abstract class LiftSession
     required this.clientId,
     required this.ownerId,
     this.calibrationClientId,
+    required this.view,
     required this.startedAt,
     required this.endedAt,
     required this.mode,
@@ -38,6 +39,7 @@ abstract class LiftSession
     required this.alertsTwist,
     required this.alertsLateral,
     required this.alertsSpeed,
+    required this.alertsStoop,
     required this.dataQualityFlags,
     required this.repCount,
     required this.repsWithin,
@@ -50,6 +52,7 @@ abstract class LiftSession
     required _is.UuidValue clientId,
     required String ownerId,
     _is.UuidValue? calibrationClientId,
+    required String view,
     required DateTime startedAt,
     required DateTime endedAt,
     required String mode,
@@ -64,6 +67,7 @@ abstract class LiftSession
     required int alertsTwist,
     required int alertsLateral,
     required int alertsSpeed,
+    required int alertsStoop,
     required List<String> dataQualityFlags,
     required int repCount,
     required int repsWithin,
@@ -83,6 +87,7 @@ abstract class LiftSession
           : _is.UuidValueJsonExtension.fromJson(
               jsonSerialization['calibrationClientId'],
             ),
+      view: jsonSerialization['view'] as String,
       startedAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['startedAt'],
       ),
@@ -104,6 +109,7 @@ abstract class LiftSession
       alertsTwist: jsonSerialization['alertsTwist'] as int,
       alertsLateral: jsonSerialization['alertsLateral'] as int,
       alertsSpeed: jsonSerialization['alertsSpeed'] as int,
+      alertsStoop: jsonSerialization['alertsStoop'] as int,
       dataQualityFlags: _ivmjk2jy.Protocol().deserialize<List<String>>(
         jsonSerialization['dataQualityFlags'],
       ),
@@ -134,6 +140,9 @@ abstract class LiftSession
 
   _is.UuidValue? calibrationClientId;
 
+  /// side | front
+  String view;
+
   DateTime startedAt;
 
   DateTime endedAt;
@@ -163,6 +172,8 @@ abstract class LiftSession
 
   int alertsSpeed;
 
+  int alertsStoop;
+
   List<String> dataQualityFlags;
 
   int repCount;
@@ -184,6 +195,7 @@ abstract class LiftSession
     _is.UuidValue? clientId,
     String? ownerId,
     _is.UuidValue? calibrationClientId = const _is.$UndefinedUuidValue(),
+    String? view,
     DateTime? startedAt,
     DateTime? endedAt,
     String? mode,
@@ -198,6 +210,7 @@ abstract class LiftSession
     int? alertsTwist,
     int? alertsLateral,
     int? alertsSpeed,
+    int? alertsStoop,
     List<String>? dataQualityFlags,
     int? repCount,
     int? repsWithin,
@@ -214,6 +227,7 @@ abstract class LiftSession
       'ownerId': ownerId,
       if (calibrationClientId != null)
         'calibrationClientId': calibrationClientId?.toJson(),
+      'view': view,
       'startedAt': startedAt.toJson(),
       'endedAt': endedAt.toJson(),
       'mode': mode,
@@ -228,6 +242,7 @@ abstract class LiftSession
       'alertsTwist': alertsTwist,
       'alertsLateral': alertsLateral,
       'alertsSpeed': alertsSpeed,
+      'alertsStoop': alertsStoop,
       'dataQualityFlags': dataQualityFlags.toJson(),
       'repCount': repCount,
       'repsWithin': repsWithin,
@@ -245,6 +260,7 @@ abstract class LiftSession
       'ownerId': ownerId,
       if (calibrationClientId != null)
         'calibrationClientId': calibrationClientId?.toJson(),
+      'view': view,
       'startedAt': startedAt.toJson(),
       'endedAt': endedAt.toJson(),
       'mode': mode,
@@ -259,6 +275,7 @@ abstract class LiftSession
       'alertsTwist': alertsTwist,
       'alertsLateral': alertsLateral,
       'alertsSpeed': alertsSpeed,
+      'alertsStoop': alertsStoop,
       'dataQualityFlags': dataQualityFlags.toJson(),
       'repCount': repCount,
       'repsWithin': repsWithin,
@@ -304,6 +321,7 @@ class _LiftSessionImpl extends LiftSession {
     required _is.UuidValue clientId,
     required String ownerId,
     _is.UuidValue? calibrationClientId,
+    required String view,
     required DateTime startedAt,
     required DateTime endedAt,
     required String mode,
@@ -318,6 +336,7 @@ class _LiftSessionImpl extends LiftSession {
     required int alertsTwist,
     required int alertsLateral,
     required int alertsSpeed,
+    required int alertsStoop,
     required List<String> dataQualityFlags,
     required int repCount,
     required int repsWithin,
@@ -328,6 +347,7 @@ class _LiftSessionImpl extends LiftSession {
          clientId: clientId,
          ownerId: ownerId,
          calibrationClientId: calibrationClientId,
+         view: view,
          startedAt: startedAt,
          endedAt: endedAt,
          mode: mode,
@@ -342,6 +362,7 @@ class _LiftSessionImpl extends LiftSession {
          alertsTwist: alertsTwist,
          alertsLateral: alertsLateral,
          alertsSpeed: alertsSpeed,
+         alertsStoop: alertsStoop,
          dataQualityFlags: dataQualityFlags,
          repCount: repCount,
          repsWithin: repsWithin,
@@ -358,6 +379,7 @@ class _LiftSessionImpl extends LiftSession {
     _is.UuidValue? clientId,
     String? ownerId,
     _is.UuidValue? calibrationClientId = const _is.$UndefinedUuidValue(),
+    String? view,
     DateTime? startedAt,
     DateTime? endedAt,
     String? mode,
@@ -372,6 +394,7 @@ class _LiftSessionImpl extends LiftSession {
     int? alertsTwist,
     int? alertsLateral,
     int? alertsSpeed,
+    int? alertsStoop,
     List<String>? dataQualityFlags,
     int? repCount,
     int? repsWithin,
@@ -386,6 +409,7 @@ class _LiftSessionImpl extends LiftSession {
       calibrationClientId: calibrationClientId is _is.UndefinedSentinel
           ? this.calibrationClientId
           : calibrationClientId,
+      view: view ?? this.view,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       mode: mode ?? this.mode,
@@ -400,6 +424,7 @@ class _LiftSessionImpl extends LiftSession {
       alertsTwist: alertsTwist ?? this.alertsTwist,
       alertsLateral: alertsLateral ?? this.alertsLateral,
       alertsSpeed: alertsSpeed ?? this.alertsSpeed,
+      alertsStoop: alertsStoop ?? this.alertsStoop,
       dataQualityFlags:
           dataQualityFlags ?? this.dataQualityFlags.map((e0) => e0).toList(),
       repCount: repCount ?? this.repCount,
@@ -430,6 +455,11 @@ class LiftSessionUpdateTable extends _is.UpdateTable<LiftSessionTable> {
     _is.UuidValue? value,
   ) => _is.ColumnValue(
     table.calibrationClientId,
+    value,
+  );
+
+  _is.ColumnValue<String, String> view(String value) => _is.ColumnValue(
+    table.view,
     value,
   );
 
@@ -512,6 +542,11 @@ class LiftSessionUpdateTable extends _is.UpdateTable<LiftSessionTable> {
     value,
   );
 
+  _is.ColumnValue<int, int> alertsStoop(int value) => _is.ColumnValue(
+    table.alertsStoop,
+    value,
+  );
+
   _is.ColumnValue<List<String>, List<String>> dataQualityFlags(
     List<String> value,
   ) => _is.ColumnValue(
@@ -549,6 +584,10 @@ class LiftSessionTable extends _is.Table<int?> {
     );
     calibrationClientId = _is.ColumnUuid(
       'calibrationClientId',
+      this,
+    );
+    view = _is.ColumnString(
+      'view',
       this,
     );
     startedAt = _is.ColumnDateTime(
@@ -607,6 +646,10 @@ class LiftSessionTable extends _is.Table<int?> {
       'alertsSpeed',
       this,
     );
+    alertsStoop = _is.ColumnInt(
+      'alertsStoop',
+      this,
+    );
     dataQualityFlags = _is.ColumnSerializable<List<String>>(
       'dataQualityFlags',
       this,
@@ -633,6 +676,9 @@ class LiftSessionTable extends _is.Table<int?> {
   late final _is.ColumnString ownerId;
 
   late final _is.ColumnUuid calibrationClientId;
+
+  /// side | front
+  late final _is.ColumnString view;
 
   late final _is.ColumnDateTime startedAt;
 
@@ -662,6 +708,8 @@ class LiftSessionTable extends _is.Table<int?> {
   late final _is.ColumnInt alertsLateral;
 
   late final _is.ColumnInt alertsSpeed;
+
+  late final _is.ColumnInt alertsStoop;
 
   late final _is.ColumnSerializable<List<String>> dataQualityFlags;
 
@@ -713,6 +761,7 @@ class LiftSessionTable extends _is.Table<int?> {
     clientId,
     ownerId,
     calibrationClientId,
+    view,
     startedAt,
     endedAt,
     mode,
@@ -727,6 +776,7 @@ class LiftSessionTable extends _is.Table<int?> {
     alertsTwist,
     alertsLateral,
     alertsSpeed,
+    alertsStoop,
     dataQualityFlags,
     repCount,
     repsWithin,

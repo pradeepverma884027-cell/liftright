@@ -10,24 +10,23 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'package:liftright_client/src/protocol/protocol.dart' as _i08izpn4;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
-/// Calibration used by sessions (PRD §09). Client generates clientId.
+/// Camera calibration (neutral standing reference). Geometry only: no image
+/// or keypoints are uploaded. Client generates clientId.
 abstract class CalibrationProfile
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   CalibrationProfile._({
     this.id,
     required this.clientId,
     required this.ownerId,
-    this.sensorPairId,
-    required this.thoraxBias,
-    required this.pelvisBias,
-    required this.thoraxMount,
-    required this.pelvisMount,
-    required this.thoraxGyroNoiseDps,
-    required this.pelvisGyroNoiseDps,
-    required this.headingResolved,
+    required this.view,
+    required this.facing,
+    required this.uprightDeg,
+    required this.shoulderTorsoRatio,
+    required this.hipTorsoRatio,
+    required this.twistOffsetDeg,
+    required this.meanLikelihood,
     required this.createdAt,
   });
 
@@ -35,14 +34,13 @@ abstract class CalibrationProfile
     int? id,
     required _isc.UuidValue clientId,
     required String ownerId,
-    int? sensorPairId,
-    required List<double> thoraxBias,
-    required List<double> pelvisBias,
-    required List<double> thoraxMount,
-    required List<double> pelvisMount,
-    required double thoraxGyroNoiseDps,
-    required double pelvisGyroNoiseDps,
-    required bool headingResolved,
+    required String view,
+    required int facing,
+    required double uprightDeg,
+    required double shoulderTorsoRatio,
+    required double hipTorsoRatio,
+    required double twistOffsetDeg,
+    required double meanLikelihood,
     required DateTime createdAt,
   }) = _CalibrationProfileImpl;
 
@@ -53,26 +51,14 @@ abstract class CalibrationProfile
         jsonSerialization['clientId'],
       ),
       ownerId: jsonSerialization['ownerId'] as String,
-      sensorPairId: jsonSerialization['sensorPairId'] as int?,
-      thoraxBias: _i08izpn4.Protocol().deserialize<List<double>>(
-        jsonSerialization['thoraxBias'],
-      ),
-      pelvisBias: _i08izpn4.Protocol().deserialize<List<double>>(
-        jsonSerialization['pelvisBias'],
-      ),
-      thoraxMount: _i08izpn4.Protocol().deserialize<List<double>>(
-        jsonSerialization['thoraxMount'],
-      ),
-      pelvisMount: _i08izpn4.Protocol().deserialize<List<double>>(
-        jsonSerialization['pelvisMount'],
-      ),
-      thoraxGyroNoiseDps: (jsonSerialization['thoraxGyroNoiseDps'] as num)
+      view: jsonSerialization['view'] as String,
+      facing: jsonSerialization['facing'] as int,
+      uprightDeg: (jsonSerialization['uprightDeg'] as num).toDouble(),
+      shoulderTorsoRatio: (jsonSerialization['shoulderTorsoRatio'] as num)
           .toDouble(),
-      pelvisGyroNoiseDps: (jsonSerialization['pelvisGyroNoiseDps'] as num)
-          .toDouble(),
-      headingResolved: _isc.BoolJsonExtension.fromJson(
-        jsonSerialization['headingResolved'],
-      ),
+      hipTorsoRatio: (jsonSerialization['hipTorsoRatio'] as num).toDouble(),
+      twistOffsetDeg: (jsonSerialization['twistOffsetDeg'] as num).toDouble(),
+      meanLikelihood: (jsonSerialization['meanLikelihood'] as num).toDouble(),
       createdAt: _isc.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
@@ -88,21 +74,21 @@ abstract class CalibrationProfile
 
   String ownerId;
 
-  int? sensorPairId;
+  /// side | front
+  String view;
 
-  List<double> thoraxBias;
+  /// +1 lifter faces image-right, -1 image-left (side view)
+  int facing;
 
-  List<double> pelvisBias;
+  double uprightDeg;
 
-  List<double> thoraxMount;
+  double shoulderTorsoRatio;
 
-  List<double> pelvisMount;
+  double hipTorsoRatio;
 
-  double thoraxGyroNoiseDps;
+  double twistOffsetDeg;
 
-  double pelvisGyroNoiseDps;
-
-  bool headingResolved;
+  double meanLikelihood;
 
   DateTime createdAt;
 
@@ -113,14 +99,13 @@ abstract class CalibrationProfile
     int? id,
     _isc.UuidValue? clientId,
     String? ownerId,
-    int? sensorPairId,
-    List<double>? thoraxBias,
-    List<double>? pelvisBias,
-    List<double>? thoraxMount,
-    List<double>? pelvisMount,
-    double? thoraxGyroNoiseDps,
-    double? pelvisGyroNoiseDps,
-    bool? headingResolved,
+    String? view,
+    int? facing,
+    double? uprightDeg,
+    double? shoulderTorsoRatio,
+    double? hipTorsoRatio,
+    double? twistOffsetDeg,
+    double? meanLikelihood,
     DateTime? createdAt,
   });
   @override
@@ -130,14 +115,13 @@ abstract class CalibrationProfile
       if (id != null) 'id': id,
       'clientId': clientId.toJson(),
       'ownerId': ownerId,
-      if (sensorPairId != null) 'sensorPairId': sensorPairId,
-      'thoraxBias': thoraxBias.toJson(),
-      'pelvisBias': pelvisBias.toJson(),
-      'thoraxMount': thoraxMount.toJson(),
-      'pelvisMount': pelvisMount.toJson(),
-      'thoraxGyroNoiseDps': thoraxGyroNoiseDps,
-      'pelvisGyroNoiseDps': pelvisGyroNoiseDps,
-      'headingResolved': headingResolved,
+      'view': view,
+      'facing': facing,
+      'uprightDeg': uprightDeg,
+      'shoulderTorsoRatio': shoulderTorsoRatio,
+      'hipTorsoRatio': hipTorsoRatio,
+      'twistOffsetDeg': twistOffsetDeg,
+      'meanLikelihood': meanLikelihood,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -149,14 +133,13 @@ abstract class CalibrationProfile
       if (id != null) 'id': id,
       'clientId': clientId.toJson(),
       'ownerId': ownerId,
-      if (sensorPairId != null) 'sensorPairId': sensorPairId,
-      'thoraxBias': thoraxBias.toJson(),
-      'pelvisBias': pelvisBias.toJson(),
-      'thoraxMount': thoraxMount.toJson(),
-      'pelvisMount': pelvisMount.toJson(),
-      'thoraxGyroNoiseDps': thoraxGyroNoiseDps,
-      'pelvisGyroNoiseDps': pelvisGyroNoiseDps,
-      'headingResolved': headingResolved,
+      'view': view,
+      'facing': facing,
+      'uprightDeg': uprightDeg,
+      'shoulderTorsoRatio': shoulderTorsoRatio,
+      'hipTorsoRatio': hipTorsoRatio,
+      'twistOffsetDeg': twistOffsetDeg,
+      'meanLikelihood': meanLikelihood,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -174,27 +157,25 @@ class _CalibrationProfileImpl extends CalibrationProfile {
     int? id,
     required _isc.UuidValue clientId,
     required String ownerId,
-    int? sensorPairId,
-    required List<double> thoraxBias,
-    required List<double> pelvisBias,
-    required List<double> thoraxMount,
-    required List<double> pelvisMount,
-    required double thoraxGyroNoiseDps,
-    required double pelvisGyroNoiseDps,
-    required bool headingResolved,
+    required String view,
+    required int facing,
+    required double uprightDeg,
+    required double shoulderTorsoRatio,
+    required double hipTorsoRatio,
+    required double twistOffsetDeg,
+    required double meanLikelihood,
     required DateTime createdAt,
   }) : super._(
          id: id,
          clientId: clientId,
          ownerId: ownerId,
-         sensorPairId: sensorPairId,
-         thoraxBias: thoraxBias,
-         pelvisBias: pelvisBias,
-         thoraxMount: thoraxMount,
-         pelvisMount: pelvisMount,
-         thoraxGyroNoiseDps: thoraxGyroNoiseDps,
-         pelvisGyroNoiseDps: pelvisGyroNoiseDps,
-         headingResolved: headingResolved,
+         view: view,
+         facing: facing,
+         uprightDeg: uprightDeg,
+         shoulderTorsoRatio: shoulderTorsoRatio,
+         hipTorsoRatio: hipTorsoRatio,
+         twistOffsetDeg: twistOffsetDeg,
+         meanLikelihood: meanLikelihood,
          createdAt: createdAt,
        );
 
@@ -206,28 +187,26 @@ class _CalibrationProfileImpl extends CalibrationProfile {
     Object? id = _Undefined,
     _isc.UuidValue? clientId,
     String? ownerId,
-    Object? sensorPairId = _Undefined,
-    List<double>? thoraxBias,
-    List<double>? pelvisBias,
-    List<double>? thoraxMount,
-    List<double>? pelvisMount,
-    double? thoraxGyroNoiseDps,
-    double? pelvisGyroNoiseDps,
-    bool? headingResolved,
+    String? view,
+    int? facing,
+    double? uprightDeg,
+    double? shoulderTorsoRatio,
+    double? hipTorsoRatio,
+    double? twistOffsetDeg,
+    double? meanLikelihood,
     DateTime? createdAt,
   }) {
     return CalibrationProfile(
       id: id is int? ? id : this.id,
       clientId: clientId ?? this.clientId,
       ownerId: ownerId ?? this.ownerId,
-      sensorPairId: sensorPairId is int? ? sensorPairId : this.sensorPairId,
-      thoraxBias: thoraxBias ?? this.thoraxBias.map((e0) => e0).toList(),
-      pelvisBias: pelvisBias ?? this.pelvisBias.map((e0) => e0).toList(),
-      thoraxMount: thoraxMount ?? this.thoraxMount.map((e0) => e0).toList(),
-      pelvisMount: pelvisMount ?? this.pelvisMount.map((e0) => e0).toList(),
-      thoraxGyroNoiseDps: thoraxGyroNoiseDps ?? this.thoraxGyroNoiseDps,
-      pelvisGyroNoiseDps: pelvisGyroNoiseDps ?? this.pelvisGyroNoiseDps,
-      headingResolved: headingResolved ?? this.headingResolved,
+      view: view ?? this.view,
+      facing: facing ?? this.facing,
+      uprightDeg: uprightDeg ?? this.uprightDeg,
+      shoulderTorsoRatio: shoulderTorsoRatio ?? this.shoulderTorsoRatio,
+      hipTorsoRatio: hipTorsoRatio ?? this.hipTorsoRatio,
+      twistOffsetDeg: twistOffsetDeg ?? this.twistOffsetDeg,
+      meanLikelihood: meanLikelihood ?? this.meanLikelihood,
       createdAt: createdAt ?? this.createdAt,
     );
   }

@@ -25,7 +25,6 @@ import 'data_export.dart' as _ihhublgx;
 import 'lift_right_exception.dart' as _iets3626;
 import 'lift_session.dart' as _ik2vgyss;
 import 'rep_record.dart' as _iurai6k7;
-import 'sensor_pair.dart' as _i5vkjsor;
 import 'share_grant.dart' as _ix6ekk0g;
 import 'team.dart' as _iigd95ic;
 import 'team_aggregate.dart' as _ifi02tl5;
@@ -37,7 +36,6 @@ export 'data_export.dart';
 export 'lift_right_exception.dart';
 export 'lift_session.dart';
 export 'rep_record.dart';
-export 'sensor_pair.dart';
 export 'share_grant.dart';
 export 'team.dart';
 export 'team_aggregate.dart';
@@ -63,7 +61,6 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iets3626.LiftRightException>,
           _is.getType<_ik2vgyss.LiftSession>,
           _is.getType<_iurai6k7.RepRecord>,
-          _is.getType<_i5vkjsor.SensorPair>,
           _is.getType<_ix6ekk0g.ShareGrant>,
           _is.getType<_iigd95ic.Team>,
           _is.getType<_ifi02tl5.TeamAggregate>,
@@ -75,13 +72,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iets3626.LiftRightException?>,
           _is.getType<_ik2vgyss.LiftSession?>,
           _is.getType<_iurai6k7.RepRecord?>,
-          _is.getType<_i5vkjsor.SensorPair?>,
           _is.getType<_ix6ekk0g.ShareGrant?>,
           _is.getType<_iigd95ic.Team?>,
           _is.getType<_ifi02tl5.TeamAggregate?>,
           _is.getType<_ieh36xwc.TeamProfile?>,
           _is.getType<_iy88a0nt.UserSettings?>,
-          _is.getType<List<double>>,
           _is.getType<List<_ik2vgyss.LiftSession>>,
           _is.getType<List<_ikb30yzz.CalibrationProfile>>,
           _is.getType<List<_ix6ekk0g.ShareGrant>>,
@@ -103,7 +98,6 @@ class Protocol extends _is.DatabaseSerializationManager
           'LiftRightException',
           'LiftSession',
           'RepRecord',
-          'SensorPair',
           'ShareGrant',
           'Team',
           'TeamAggregate',
@@ -146,52 +140,46 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'String',
         ),
         _isp.ColumnDefinition(
-          name: 'sensorPairId',
+          name: 'view',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'facing',
           columnType: _isp.ColumnType.bigint,
-          isNullable: true,
-          dartType: 'int?',
-        ),
-        _isp.ColumnDefinition(
-          name: 'thoraxBias',
-          columnType: _isp.ColumnType.json,
           isNullable: false,
-          dartType: 'List<double>',
+          dartType: 'int',
         ),
         _isp.ColumnDefinition(
-          name: 'pelvisBias',
-          columnType: _isp.ColumnType.json,
-          isNullable: false,
-          dartType: 'List<double>',
-        ),
-        _isp.ColumnDefinition(
-          name: 'thoraxMount',
-          columnType: _isp.ColumnType.json,
-          isNullable: false,
-          dartType: 'List<double>',
-        ),
-        _isp.ColumnDefinition(
-          name: 'pelvisMount',
-          columnType: _isp.ColumnType.json,
-          isNullable: false,
-          dartType: 'List<double>',
-        ),
-        _isp.ColumnDefinition(
-          name: 'thoraxGyroNoiseDps',
+          name: 'uprightDeg',
           columnType: _isp.ColumnType.doublePrecision,
           isNullable: false,
           dartType: 'double',
         ),
         _isp.ColumnDefinition(
-          name: 'pelvisGyroNoiseDps',
+          name: 'shoulderTorsoRatio',
           columnType: _isp.ColumnType.doublePrecision,
           isNullable: false,
           dartType: 'double',
         ),
         _isp.ColumnDefinition(
-          name: 'headingResolved',
-          columnType: _isp.ColumnType.boolean,
+          name: 'hipTorsoRatio',
+          columnType: _isp.ColumnType.doublePrecision,
           isNullable: false,
-          dartType: 'bool',
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'twistOffsetDeg',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'meanLikelihood',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
         ),
         _isp.ColumnDefinition(
           name: 'createdAt',
@@ -261,6 +249,12 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.uuid,
           isNullable: true,
           dartType: 'UuidValue?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'view',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
         ),
         _isp.ColumnDefinition(
           name: 'startedAt',
@@ -342,6 +336,12 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'alertsSpeed',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'alertsStoop',
           columnType: _isp.ColumnType.bigint,
           isNullable: false,
           dartType: 'int',
@@ -444,12 +444,6 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'int',
         ),
         _isp.ColumnDefinition(
-          name: 'peakInclination',
-          columnType: _isp.ColumnType.doublePrecision,
-          isNullable: false,
-          dartType: 'double',
-        ),
-        _isp.ColumnDefinition(
           name: 'peakFlexion',
           columnType: _isp.ColumnType.doublePrecision,
           isNullable: false,
@@ -464,8 +458,8 @@ class Protocol extends _is.DatabaseSerializationManager
         _isp.ColumnDefinition(
           name: 'peakLateral',
           columnType: _isp.ColumnType.doublePrecision,
-          isNullable: false,
-          dartType: 'double',
+          isNullable: true,
+          dartType: 'double?',
         ),
         _isp.ColumnDefinition(
           name: 'peakSpeed',
@@ -474,10 +468,10 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'double',
         ),
         _isp.ColumnDefinition(
-          name: 'peakJerk',
+          name: 'peakKneeFlexion',
           columnType: _isp.ColumnType.doublePrecision,
-          isNullable: false,
-          dartType: 'double',
+          isNullable: true,
+          dartType: 'double?',
         ),
         _isp.ColumnDefinition(
           name: 'flags',
@@ -499,68 +493,6 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
       ],
       indexes: [],
-      managed: true,
-    ),
-    _isp.TableDefinition(
-      name: 'sensor_pair',
-      dartName: 'SensorPair',
-      schema: 'public',
-      module: 'liftright',
-      columns: [
-        _isp.ColumnDefinition(
-          name: 'id',
-          columnType: _isp.ColumnType.bigint,
-          isNullable: false,
-          dartType: 'int?',
-          columnDefault: 'serial',
-        ),
-        _isp.ColumnDefinition(
-          name: 'ownerId',
-          columnType: _isp.ColumnType.text,
-          isNullable: false,
-          dartType: 'String',
-        ),
-        _isp.ColumnDefinition(
-          name: 'thoraxId',
-          columnType: _isp.ColumnType.text,
-          isNullable: false,
-          dartType: 'String',
-        ),
-        _isp.ColumnDefinition(
-          name: 'pelvisId',
-          columnType: _isp.ColumnType.text,
-          isNullable: false,
-          dartType: 'String',
-        ),
-        _isp.ColumnDefinition(
-          name: 'firmware',
-          columnType: _isp.ColumnType.text,
-          isNullable: true,
-          dartType: 'String?',
-        ),
-        _isp.ColumnDefinition(
-          name: 'createdAt',
-          columnType: _isp.ColumnType.timestampWithoutTimeZone,
-          isNullable: false,
-          dartType: 'DateTime',
-        ),
-      ],
-      foreignKeys: [],
-      indexes: [
-        _isp.IndexDefinition(
-          indexName: 'sensor_pair_owner_idx',
-          tableSpace: null,
-          elements: [
-            _isp.IndexElementDefinition(
-              type: _isp.IndexElementDefinitionType.column,
-              definition: 'ownerId',
-            ),
-          ],
-          type: 'btree',
-          isUnique: false,
-          isPrimary: false,
-        ),
-      ],
       managed: true,
     ),
     _isp.TableDefinition(
@@ -871,9 +803,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iurai6k7.RepRecord) {
       return _iurai6k7.RepRecord.fromJson(data) as T;
     }
-    if (t == _i5vkjsor.SensorPair) {
-      return _i5vkjsor.SensorPair.fromJson(data) as T;
-    }
     if (t == _ix6ekk0g.ShareGrant) {
       return _ix6ekk0g.ShareGrant.fromJson(data) as T;
     }
@@ -910,9 +839,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_iurai6k7.RepRecord?>()) {
       return (data != null ? _iurai6k7.RepRecord.fromJson(data) : null) as T;
     }
-    if (t == _is.getType<_i5vkjsor.SensorPair?>()) {
-      return (data != null ? _i5vkjsor.SensorPair.fromJson(data) : null) as T;
-    }
     if (t == _is.getType<_ix6ekk0g.ShareGrant?>()) {
       return (data != null ? _ix6ekk0g.ShareGrant.fromJson(data) : null) as T;
     }
@@ -928,9 +854,6 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_iy88a0nt.UserSettings?>()) {
       return (data != null ? _iy88a0nt.UserSettings.fromJson(data) : null) as T;
-    }
-    if (t == List<double>) {
-      return (data as List).map((e) => deserialize<double>(e)).toList() as T;
     }
     if (t == List<_ik2vgyss.LiftSession>) {
       return (data as List)
@@ -1000,7 +923,6 @@ class Protocol extends _is.DatabaseSerializationManager
       _iets3626.LiftRightException => 'LiftRightException',
       _ik2vgyss.LiftSession => 'LiftSession',
       _iurai6k7.RepRecord => 'RepRecord',
-      _i5vkjsor.SensorPair => 'SensorPair',
       _ix6ekk0g.ShareGrant => 'ShareGrant',
       _iigd95ic.Team => 'Team',
       _ifi02tl5.TeamAggregate => 'TeamAggregate',
@@ -1032,8 +954,6 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'LiftSession';
       case _iurai6k7.RepRecord():
         return 'RepRecord';
-      case _i5vkjsor.SensorPair():
-        return 'SensorPair';
       case _ix6ekk0g.ShareGrant():
         return 'ShareGrant';
       case _iigd95ic.Team():
@@ -1087,9 +1007,6 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RepRecord') {
       return deserialize<_iurai6k7.RepRecord>(data['data']);
-    }
-    if (dataClassName == 'SensorPair') {
-      return deserialize<_i5vkjsor.SensorPair>(data['data']);
     }
     if (dataClassName == 'ShareGrant') {
       return deserialize<_ix6ekk0g.ShareGrant>(data['data']);
@@ -1159,8 +1076,6 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ik2vgyss.LiftSession.t;
       case _iurai6k7.RepRecord:
         return _iurai6k7.RepRecord.t;
-      case _i5vkjsor.SensorPair:
-        return _i5vkjsor.SensorPair.t;
       case _ix6ekk0g.ShareGrant:
         return _ix6ekk0g.ShareGrant.t;
       case _iigd95ic.Team:

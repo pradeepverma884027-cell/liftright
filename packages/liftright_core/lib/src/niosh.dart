@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-/// NIOSH Revised Lifting Equation (metric). Load is user-entered (IMUs cannot
-/// measure it). [asymmetryDeg] can come from the measured peak twist.
+/// NIOSH Revised Lifting Equation (metric). Load is user-entered (a camera cannot
+/// weigh it). [asymmetryDeg] can come from the measured peak twist.
 class NioshResult {
   final double rwl, hm, vm, dm, am, fm, cm;
   final double? liftingIndex;
@@ -12,8 +12,10 @@ class NioshResult {
   String get label {
     final li = liftingIndex;
     if (li == null) return 'Enter a load to estimate the Lifting Index';
-    if (li <= 1) return 'Lifting Index ${li.toStringAsFixed(2)}: at or below the NIOSH reference';
-    if (li <= 3) return 'Lifting Index ${li.toStringAsFixed(2)}: elevated exposure';
+    if (li <= 1)
+      return 'Lifting Index ${li.toStringAsFixed(2)}: at or below the NIOSH reference';
+    if (li <= 3)
+      return 'Lifting Index ${li.toStringAsFixed(2)}: elevated exposure';
     return 'Lifting Index ${li.toStringAsFixed(2)}: high exposure';
   }
 }

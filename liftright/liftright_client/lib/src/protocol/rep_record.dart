@@ -23,12 +23,11 @@ abstract class RepRecord
     required this.idx,
     required this.startMs,
     required this.durationMs,
-    required this.peakInclination,
     required this.peakFlexion,
     required this.peakTwist,
-    required this.peakLateral,
+    this.peakLateral,
     required this.peakSpeed,
-    required this.peakJerk,
+    this.peakKneeFlexion,
     required this.flags,
   });
 
@@ -39,12 +38,11 @@ abstract class RepRecord
     required int idx,
     required int startMs,
     required int durationMs,
-    required double peakInclination,
     required double peakFlexion,
     required double peakTwist,
-    required double peakLateral,
+    double? peakLateral,
     required double peakSpeed,
-    required double peakJerk,
+    double? peakKneeFlexion,
     required List<String> flags,
   }) = _RepRecordImpl;
 
@@ -60,12 +58,12 @@ abstract class RepRecord
       idx: jsonSerialization['idx'] as int,
       startMs: jsonSerialization['startMs'] as int,
       durationMs: jsonSerialization['durationMs'] as int,
-      peakInclination: (jsonSerialization['peakInclination'] as num).toDouble(),
       peakFlexion: (jsonSerialization['peakFlexion'] as num).toDouble(),
       peakTwist: (jsonSerialization['peakTwist'] as num).toDouble(),
-      peakLateral: (jsonSerialization['peakLateral'] as num).toDouble(),
+      peakLateral: (jsonSerialization['peakLateral'] as num?)?.toDouble(),
       peakSpeed: (jsonSerialization['peakSpeed'] as num).toDouble(),
-      peakJerk: (jsonSerialization['peakJerk'] as num).toDouble(),
+      peakKneeFlexion: (jsonSerialization['peakKneeFlexion'] as num?)
+          ?.toDouble(),
       flags: _i08izpn4.Protocol().deserialize<List<String>>(
         jsonSerialization['flags'],
       ),
@@ -87,17 +85,18 @@ abstract class RepRecord
 
   int durationMs;
 
-  double peakInclination;
-
+  /// Trunk inclination, degrees.
   double peakFlexion;
 
   double peakTwist;
 
-  double peakLateral;
+  /// Null when the camera view can't measure it (side bend: front view only).
+  double? peakLateral;
 
   double peakSpeed;
 
-  double peakJerk;
+  /// Knee bend at the deepest point (side view only).
+  double? peakKneeFlexion;
 
   List<String> flags;
 
@@ -112,12 +111,11 @@ abstract class RepRecord
     int? idx,
     int? startMs,
     int? durationMs,
-    double? peakInclination,
     double? peakFlexion,
     double? peakTwist,
     double? peakLateral,
     double? peakSpeed,
-    double? peakJerk,
+    double? peakKneeFlexion,
     List<String>? flags,
   });
   @override
@@ -130,12 +128,11 @@ abstract class RepRecord
       'idx': idx,
       'startMs': startMs,
       'durationMs': durationMs,
-      'peakInclination': peakInclination,
       'peakFlexion': peakFlexion,
       'peakTwist': peakTwist,
-      'peakLateral': peakLateral,
+      if (peakLateral != null) 'peakLateral': peakLateral,
       'peakSpeed': peakSpeed,
-      'peakJerk': peakJerk,
+      if (peakKneeFlexion != null) 'peakKneeFlexion': peakKneeFlexion,
       'flags': flags.toJson(),
     };
   }
@@ -150,12 +147,11 @@ abstract class RepRecord
       'idx': idx,
       'startMs': startMs,
       'durationMs': durationMs,
-      'peakInclination': peakInclination,
       'peakFlexion': peakFlexion,
       'peakTwist': peakTwist,
-      'peakLateral': peakLateral,
+      if (peakLateral != null) 'peakLateral': peakLateral,
       'peakSpeed': peakSpeed,
-      'peakJerk': peakJerk,
+      if (peakKneeFlexion != null) 'peakKneeFlexion': peakKneeFlexion,
       'flags': flags.toJson(),
     };
   }
@@ -181,12 +177,11 @@ class _RepRecordImpl extends RepRecord {
     required int idx,
     required int startMs,
     required int durationMs,
-    required double peakInclination,
     required double peakFlexion,
     required double peakTwist,
-    required double peakLateral,
+    double? peakLateral,
     required double peakSpeed,
-    required double peakJerk,
+    double? peakKneeFlexion,
     required List<String> flags,
   }) : super._(
          id: id,
@@ -195,12 +190,11 @@ class _RepRecordImpl extends RepRecord {
          idx: idx,
          startMs: startMs,
          durationMs: durationMs,
-         peakInclination: peakInclination,
          peakFlexion: peakFlexion,
          peakTwist: peakTwist,
          peakLateral: peakLateral,
          peakSpeed: peakSpeed,
-         peakJerk: peakJerk,
+         peakKneeFlexion: peakKneeFlexion,
          flags: flags,
        );
 
@@ -216,12 +210,11 @@ class _RepRecordImpl extends RepRecord {
     int? idx,
     int? startMs,
     int? durationMs,
-    double? peakInclination,
     double? peakFlexion,
     double? peakTwist,
-    double? peakLateral,
+    Object? peakLateral = _Undefined,
     double? peakSpeed,
-    double? peakJerk,
+    Object? peakKneeFlexion = _Undefined,
     List<String>? flags,
   }) {
     return RepRecord(
@@ -233,12 +226,13 @@ class _RepRecordImpl extends RepRecord {
       idx: idx ?? this.idx,
       startMs: startMs ?? this.startMs,
       durationMs: durationMs ?? this.durationMs,
-      peakInclination: peakInclination ?? this.peakInclination,
       peakFlexion: peakFlexion ?? this.peakFlexion,
       peakTwist: peakTwist ?? this.peakTwist,
-      peakLateral: peakLateral ?? this.peakLateral,
+      peakLateral: peakLateral is double? ? peakLateral : this.peakLateral,
       peakSpeed: peakSpeed ?? this.peakSpeed,
-      peakJerk: peakJerk ?? this.peakJerk,
+      peakKneeFlexion: peakKneeFlexion is double?
+          ? peakKneeFlexion
+          : this.peakKneeFlexion,
       flags: flags ?? this.flags.map((e0) => e0).toList(),
     );
   }

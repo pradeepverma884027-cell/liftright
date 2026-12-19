@@ -1,124 +1,208 @@
 import 'dart:math' as math;
-import 'math.dart';
+import 'config.dart';
+import 'pose.dart';
 
-class CalibrationQuality {
-  final double accelMagnitudeError;
-  final double gyroNoiseDps;
-  final double mountTiltDeg;
-  final bool headingResolved;
-  const CalibrationQuality({
-    required this.accelMagnitudeError,
-    required this.gyroNoiseDps,
-    required this.mountTiltDeg,
-    required this.headingResolved,
-  });
+/// Where the camera sees the lifter from. Chosen by calibration.
+enum CameraView {
+  /// Camera at the lifter's side: flexion, speed and stooping are measured
+  /// directly. Side bend can't be seen.
+  side,
 
-  /// F-02 quality gate: accel error < 5 %, gyro noise < 3 deg/s.
-  bool get ok => accelMagnitudeError < 0.05 && gyroNoiseDps < 3;
-
-  Map<String, Object> toJson() => {
-        'accErr': accelMagnitudeError,
-        'gyroNoiseDps': gyroNoiseDps,
-        'mountTiltDeg': mountTiltDeg,
-        'headingResolved': headingResolved,
-      };
+  /// Camera in front: side bend is measured directly; flexion comes from
+  /// trunk foreshortening (less accurate).
+  front,
 }
 
-/// Per-sensor calibration: corrected = mount * (raw - bias).
-class SensorCalibration {
-  final Vec3 bias;
-  final Quat mount;
-  final CalibrationQuality quality;
-  const SensorCalibration(this.bias, this.mount, this.quality);
+/// Problems that make a calibration recording unusable, with user advice.
+enum CalibrationProblem {
+  notEnoughFrames('Hold still in view for 3 seconds.'),
+  notVisible(
+      'Make sure your shoulders, hips and knees are all in the picture.'),
+  notStill('Stand still while the camera calibrates.'),
+  notUpright('Stand upright, and keep the phone level.'),
+  angledView(
+      'Place the phone directly to your side or directly in front, not at an angle.');
 
-  static const identity = SensorCalibration(
-      Vec3.zero,
-      Quat.identity,
-      CalibrationQuality(
-          accelMagnitudeError: 0,
-          gyroNoiseDps: 0,
-          mountTiltDeg: 0,
-          headingResolved: false));
+  final String advice;
+  const CalibrationProblem(this.advice);
+}
 
-  ImuSample apply(ImuSample s) =>
-      ImuSample(mount.rotate(s.acc), mount.rotate(s.gyro - bias));
+const trunkLandmarks = [
+  Lm.leftShoulder,
+  Lm.rightShoulder,
+  Lm.leftHip,
+  Lm.rightHip
+];
 
-  /// Build from a still-stance window (>= 10 samples, PRD: >= 3 s) and an
-  /// optional slow forward-bend window that resolves heading.
-  factory SensorCalibration.fromRecording(List<ImuSample> still,
-      [List<ImuSample>? bend]) {
-    if (still.length < 10) {
-      throw ArgumentError('calibration: need >= 10 static samples');
-    }
-    var a = Vec3.zero, g = Vec3.zero;
-    for (final s in still) {
-      a = a + s.acc;
-      g = g + s.gyro;
-    }
-    final n = still.length.toDouble();
-    a = a * (1 / n);
-    final bias = g * (1 / n);
-    var gyroVar = 0.0;
-    for (final s in still) {
-      final d = s.gyro - bias;
-      gyroVar += d.dot(d);
-    }
-    gyroVar /= n;
-    final au = a.unit;
-    final axis = au.cross(Vec3.up);
-    final angle = math.acos(au.z.clamp(-1.0, 1.0));
-    var mount = axis.norm < 1e-9 ? Quat.identity : Quat.axisAngle(axis, angle);
+/// Neutral standing reference for one camera placement. Pure geometry from
+/// keypoints: no image is kept.
+class PoseCalibration {
+  final String? id;
+  final CameraView view;
 
-    var headingResolved = false;
-    if (bend != null && bend.length >= 10) {
-      var w = Vec3.zero;
-      for (final s in bend) {
-        w = w + mount.rotate(s.gyro - bias);
-      }
-      final h = Vec3(w.x, w.y, 0);
-      if (h.norm > 1e-3) {
-        final yaw = math.atan2(h.y, h.x) - math.pi / 2;
-        mount = Quat.axisAngle(Vec3.up, -yaw) * mount;
-        headingResolved = true;
-      }
-    }
-    return SensorCalibration(
-        bias,
-        mount,
-        CalibrationQuality(
-          accelMagnitudeError: (a.norm - gravity).abs() / gravity,
-          gyroNoiseDps: math.sqrt(gyroVar) * rad2deg,
-          mountTiltDeg: angle * rad2deg,
-          headingResolved: headingResolved,
-        ));
-  }
+  /// Side view: +1 when the lifter faces image-right, -1 image-left.
+  final int facing;
 
-  Map<String, Object> toJson() => {
-        'bias': bias.toList(),
-        'mount': mount.toList(),
-        'quality': quality.toJson(),
+  /// Image angle of the upright trunk; absorbs camera roll.
+  final double uprightDeg;
+  final double trunkLengthPx;
+  final double shoulderTorsoRatio, hipTorsoRatio;
+
+  /// Shoulder-vs-hip horizontal angle at rest; removes model depth bias.
+  final double twistOffsetDeg;
+  final double meanLikelihood;
+  final DateTime? createdAt;
+
+  const PoseCalibration({
+    this.id,
+    required this.view,
+    required this.facing,
+    required this.uprightDeg,
+    required this.trunkLengthPx,
+    required this.shoulderTorsoRatio,
+    required this.hipTorsoRatio,
+    required this.twistOffsetDeg,
+    required this.meanLikelihood,
+    this.createdAt,
+  });
+
+  PoseCalibration withId(String id, DateTime createdAt) => PoseCalibration(
+        id: id,
+        view: view,
+        facing: facing,
+        uprightDeg: uprightDeg,
+        trunkLengthPx: trunkLengthPx,
+        shoulderTorsoRatio: shoulderTorsoRatio,
+        hipTorsoRatio: hipTorsoRatio,
+        twistOffsetDeg: twistOffsetDeg,
+        meanLikelihood: meanLikelihood,
+        createdAt: createdAt,
+      );
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'view': view.name,
+        'facing': facing,
+        'uprightDeg': uprightDeg,
+        'trunkLengthPx': trunkLengthPx,
+        'shoulderTorsoRatio': shoulderTorsoRatio,
+        'hipTorsoRatio': hipTorsoRatio,
+        'twistOffsetDeg': twistOffsetDeg,
+        'meanLikelihood': meanLikelihood,
+        'createdAt': createdAt?.toUtc().toIso8601String(),
       };
 
-  factory SensorCalibration.fromJson(Map<String, dynamic> j) {
-    final q = j['quality'] as Map<String, dynamic>;
-    return SensorCalibration(
-      Vec3.fromList((j['bias'] as List).cast<num>()),
-      Quat.fromList((j['mount'] as List).cast<num>()),
-      CalibrationQuality(
-        accelMagnitudeError: (q['accErr'] as num).toDouble(),
-        gyroNoiseDps: (q['gyroNoiseDps'] as num).toDouble(),
-        mountTiltDeg: (q['mountTiltDeg'] as num).toDouble(),
-        headingResolved: q['headingResolved'] as bool,
+  static PoseCalibration fromJson(Map<String, dynamic> j) => PoseCalibration(
+        id: j['id'] as String?,
+        view: CameraView.values.byName(j['view'] as String),
+        facing: j['facing'] as int,
+        uprightDeg: (j['uprightDeg'] as num).toDouble(),
+        trunkLengthPx: (j['trunkLengthPx'] as num).toDouble(),
+        shoulderTorsoRatio: (j['shoulderTorsoRatio'] as num).toDouble(),
+        hipTorsoRatio: (j['hipTorsoRatio'] as num).toDouble(),
+        twistOffsetDeg: (j['twistOffsetDeg'] as num).toDouble(),
+        meanLikelihood: (j['meanLikelihood'] as num).toDouble(),
+        createdAt: j['createdAt'] == null
+            ? null
+            : DateTime.parse(j['createdAt'] as String),
+      );
+
+  /// Shoulder width / trunk length below this is a side view, above
+  /// [frontRatio] a front view; in between the camera is at an angle.
+  static const sideRatio = 0.35, frontRatio = 0.55;
+  static const minFrames = 30;
+
+  /// Builds a calibration from ~3 s of the lifter standing still and upright.
+  static CalibrationResult fromFrames(List<PoseFrame> frames,
+      [PipelineConfig cfg = const PipelineConfig()]) {
+    if (frames.length < minFrames) {
+      return const CalibrationResult.failed(
+          [CalibrationProblem.notEnoughFrames]);
+    }
+    final ok = frames
+        .where((f) => f.hasAll(trunkLandmarks, cfg.minLikelihood))
+        .toList();
+    if (ok.length < 0.7 * frames.length || ok.length < minFrames) {
+      return const CalibrationResult.failed([CalibrationProblem.notVisible]);
+    }
+    final angles = <double>[],
+        lengths = <double>[],
+        sRatio = <double>[],
+        hRatio = <double>[];
+    final twists = <double>[], noseSide = <double>[], likes = <double>[];
+    for (final f in ok) {
+      final ls = f.lm[Lm.leftShoulder]!, rs = f.lm[Lm.rightShoulder]!;
+      final lh = f.lm[Lm.leftHip]!, rh = f.lm[Lm.rightHip]!;
+      final sm = mid(ls, rs), hm = mid(lh, rh), v = sm - hm;
+      final len = v.length2d;
+      angles.add(uprightAngleDeg(v));
+      lengths.add(len);
+      sRatio.add((ls - rs).length2d / len);
+      hRatio.add((lh - rh).length2d / len);
+      twists.add(axialTwistDeg(ls, rs, lh, rh));
+      final nose = f.lm[Lm.nose];
+      if (nose != null && nose.likelihood >= cfg.minLikelihood)
+        noseSide.add(nose.x - sm.x);
+      likes
+          .add(trunkLandmarks.map((l) => f.lm[l]!.likelihood).reduce(math.min));
+    }
+    final problems = <CalibrationProblem>[];
+    final lenMed = _median(lengths);
+    if (_sd(angles) > 3 || _sd(lengths) / lenMed > 0.05)
+      problems.add(CalibrationProblem.notStill);
+    final upright = _median(angles);
+    if (upright.abs() > 20) problems.add(CalibrationProblem.notUpright);
+    final ratio = _median(sRatio);
+    CameraView? view;
+    if (ratio < sideRatio) {
+      view = CameraView.side;
+    } else if (ratio > frontRatio) {
+      view = CameraView.front;
+    } else {
+      problems.add(CalibrationProblem.angledView);
+    }
+    var facing = 1;
+    if (view == CameraView.side) {
+      final ns = noseSide.isEmpty ? 0.0 : _median(noseSide);
+      if (ns.abs() < 0.03 * lenMed) {
+        problems.add(
+            CalibrationProblem.notVisible); // can't tell which way they face
+      }
+      facing = ns >= 0 ? 1 : -1;
+    }
+    if (problems.isNotEmpty) return CalibrationResult.failed(problems);
+    return CalibrationResult(
+      PoseCalibration(
+        view: view!,
+        facing: facing,
+        uprightDeg: upright,
+        trunkLengthPx: lenMed,
+        shoulderTorsoRatio: ratio,
+        hipTorsoRatio: _median(hRatio),
+        twistOffsetDeg: _median(twists),
+        meanLikelihood: likes.reduce((a, b) => a + b) / likes.length,
       ),
+      const [],
     );
   }
 }
 
-class PairCalibration {
-  final SensorCalibration thorax;
-  final SensorCalibration pelvis;
-  const PairCalibration(this.thorax, this.pelvis);
-  static const identity =
-      PairCalibration(SensorCalibration.identity, SensorCalibration.identity);
-  bool get ok => thorax.quality.ok && pelvis.quality.ok;
+class CalibrationResult {
+  final PoseCalibration? calibration;
+  final List<CalibrationProblem> problems;
+  const CalibrationResult(this.calibration, this.problems);
+  const CalibrationResult.failed(this.problems) : calibration = null;
+  bool get ok => calibration != null;
+}
+
+double _median(List<double> xs) {
+  final s = [...xs]..sort();
+  final n = s.length;
+  return n.isOdd ? s[n ~/ 2] : (s[n ~/ 2 - 1] + s[n ~/ 2]) / 2;
+}
+
+double _sd(List<double> xs) {
+  final m = xs.reduce((a, b) => a + b) / xs.length;
+  return math.sqrt(
+      xs.map((x) => (x - m) * (x - m)).reduce((a, b) => a + b) / xs.length);
 }

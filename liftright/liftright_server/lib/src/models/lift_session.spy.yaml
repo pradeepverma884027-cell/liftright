@@ -1,4 +1,4 @@
-### Session summary. Never contains raw IMU samples (PRD B-02).
+### Session summary. Never contains video or keypoints (PRD B-02).
 class: LiftSession
 table: lift_session
 fields:
@@ -6,6 +6,8 @@ fields:
   clientId: UuidValue
   ownerId: String
   calibrationClientId: UuidValue?
+  ### side | front
+  view: String
   startedAt: DateTime
   endedAt: DateTime
   ### feedback | quiet
@@ -21,6 +23,7 @@ fields:
   alertsTwist: int
   alertsLateral: int
   alertsSpeed: int
+  alertsStoop: int
   dataQualityFlags: List<String>
   repCount: int
   repsWithin: int

@@ -57,9 +57,9 @@ class TeamEndpoint extends Endpoint {
   Future<TeamProfile> publishProfile(Session session, int teamId,
       {double? flexion, double? twist, double? lateral, double? speed}) async {
     final team = await _adminTeam(session, teamId);
-    if (flexion != null) checkRange('flexion', flexion, 15, 60);
-    if (twist != null) checkRange('twist', twist, 10, 30);
-    if (lateral != null) checkRange('lateral', lateral, 5, 20);
+    if (flexion != null) checkRange('flexion', flexion, 20, 75);
+    if (twist != null) checkRange('twist', twist, 10, 40);
+    if (lateral != null) checkRange('lateral', lateral, 5, 25);
     if (speed != null) checkRange('speed', speed, 30, 240);
     final updated = await Team.db.updateRow(
         session,
@@ -97,7 +97,7 @@ class TeamEndpoint extends Endpoint {
         cohortSize: cohort < minCohort ? 0 : cohort, // do not leak exact small counts
       );
     }
-    var reps = 0, within = 0, fFlex = 0, fTwist = 0, fLat = 0, fSpeed = 0;
+    var reps = 0, within = 0, fFlex = 0, fTwist = 0, fLat = 0, fSpeed = 0, fStoop = 0;
     var neutral = 0.0, moderate = 0.0, awkward = 0.0;
     for (final s in sessions) {
       neutral += s.exposureNeutralSec;
@@ -110,6 +110,7 @@ class TeamEndpoint extends Endpoint {
         if (r.flags.contains('twist')) fTwist++;
         if (r.flags.contains('lateral')) fLat++;
         if (r.flags.contains('speed')) fSpeed++;
+        if (r.flags.contains('stoop')) fStoop++;
       }
     }
     final total = neutral + moderate + awkward;
@@ -126,6 +127,7 @@ class TeamEndpoint extends Endpoint {
       twistFlagRate: rate(fTwist),
       lateralFlagRate: rate(fLat),
       speedFlagRate: rate(fSpeed),
+      stoopFlagRate: rate(fStoop),
       awkwardShare: total == 0 ? 0 : awkward / total,
       moderateShare: total == 0 ? 0 : moderate / total,
     );

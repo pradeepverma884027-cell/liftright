@@ -19,7 +19,6 @@ account:
   - setRetentionDays:
   - exportAll:
   - deleteAllMyData:
-  - registerSensorPair:
   - uploadCalibration:
 liftSession:
   - upload:

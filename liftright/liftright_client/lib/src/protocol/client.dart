@@ -18,7 +18,6 @@ import 'package:liftright_client/src/protocol/created_with_code.dart'
     as _iuio88o3;
 import 'package:liftright_client/src/protocol/data_export.dart' as _i9ar67bc;
 import 'package:liftright_client/src/protocol/lift_session.dart' as _ixvababj;
-import 'package:liftright_client/src/protocol/sensor_pair.dart' as _i427g3xn;
 import 'package:liftright_client/src/protocol/share_grant.dart' as _izwxegp0;
 import 'package:liftright_client/src/protocol/team_aggregate.dart' as _iw4cfocf;
 import 'package:liftright_client/src/protocol/team_profile.dart' as _ib0w883c;
@@ -408,14 +407,6 @@ class EndpointAccount extends _isc.EndpointRef {
     'account',
     'deleteAllMyData',
     {},
-  );
-
-  _ida.Future<_i427g3xn.SensorPair> registerSensorPair(
-    _i427g3xn.SensorPair p,
-  ) => caller.callServerEndpoint<_i427g3xn.SensorPair>(
-    'account',
-    'registerSensorPair',
-    {'p': p},
   );
 
   /// Idempotent on clientId, like session upload.

@@ -43,9 +43,6 @@ Future<int> deleteAllFor(Session session, String owner) async {
     n += (await CalibrationProfile.db.deleteWhere(session,
             where: (t) => t.ownerId.equals(owner), transaction: tx))
         .length;
-    n += (await SensorPair.db.deleteWhere(session,
-            where: (t) => t.ownerId.equals(owner), transaction: tx))
-        .length;
     n += (await ShareGrant.db.deleteWhere(session,
             where: (t) => t.ownerId.equals(owner) | t.granteeId.equals(owner),
             transaction: tx))
