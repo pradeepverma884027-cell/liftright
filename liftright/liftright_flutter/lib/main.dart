@@ -20,20 +20,49 @@ import 'widgets/scope_widgets.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeClient();
-  final store = await LocalStore.open();
-  await store.purgeOld();
-  final app = AppState(store)
-    ..sync = SyncService(
-      store: store,
-      uploadSession: (s) => client.liftSession.upload(s),
-      uploadCalibration: (c) => client.account.uploadCalibration(c),
-      isSignedIn: () => client.auth.isAuthenticated,
-    );
-  client.auth.authInfoListenable.addListener(() {
-    if (client.auth.isAuthenticated) unawaited(app.syncNow());
-  });
-  runApp(LiftRightApp(app: app));
+  try {
+    await initializeClient();
+    final store = await LocalStore.open();
+    await store.purgeOld();
+    final app = AppState(store)
+      ..sync = SyncService(
+        store: store,
+        uploadSession: (s) => client.liftSession.upload(s),
+        uploadCalibration: (c) => client.account.uploadCalibration(c),
+        isSignedIn: () => client.auth.isAuthenticated,
+      );
+    client.auth.authInfoListenable.addListener(() {
+      if (client.auth.isAuthenticated) unawaited(app.syncNow());
+    });
+    runApp(LiftRightApp(app: app));
+  } catch (e, st) {
+    // Show why the app couldn't start instead of closing on a blank screen.
+    runApp(StartupErrorApp(error: e, stack: st));
+  }
+}
+
+class StartupErrorApp extends StatelessWidget {
+  final Object error;
+  final StackTrace stack;
+  const StartupErrorApp({super.key, required this.error, required this.stack});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(),
+    home: Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: SelectableText(
+            'LiftRight could not start.\n\n'
+            'Please send a screenshot of this screen.\n\n'
+            '$error\n\n$stack',
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class LiftRightApp extends StatelessWidget {
