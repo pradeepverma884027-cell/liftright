@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LiftRight PRD v1.1 (Draft for Review)</title>
-<meta name="description" content="LiftRight: real-time lifting form coach. Dual IMU, deterministic signal processing, no ML. Product requirements, v1.1, with an evidence and security review.">
+<title>LiftRight PRD v2.0 (Draft for Review)</title>
+<meta name="description" content="LiftRight: real-time lifting form coach using only the phone camera. On-device pose keypoints, deterministic geometry, no wearables. Product requirements v2.0 with an evidence, privacy and security review.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -240,6 +240,12 @@ footer { padding: var(--s8) 0; color: var(--muted); font-size: var(--step--1); b
   html { scroll-behavior: auto; }
 }
 @media print { .chbar, .scope-ctl, .skip { display: none; } main { margin: 0; } body::before { display: none; } }
+/* ---------- replay scope (v2.0) ---------- */
+.scope-body { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr); background: var(--bg); }
+.scope-body #sc-skel { height: 340px; border-right: 1px solid var(--line); }
+.scope-note { margin: 0; padding: .5rem 1rem; border-top: 1px solid var(--line); font-size: var(--step--1); color: var(--muted); }
+.led.na { opacity: .35; text-decoration: line-through; }
+@media (max-width: 640px) { .scope-body { grid-template-columns: 1fr; } .scope-body #sc-skel { height: 240px; border-right: 0; border-bottom: 1px solid var(--line); } }
 </style>
 </head>
 <body>
@@ -251,8 +257,8 @@ footer { padding: var(--s8) 0; color: var(--muted); font-size: var(--step--1); b
     <li><a href="#ch-01"><span>01</span><span>Review</span></a></li>
     <li><a href="#ch-02"><span>02</span><span>Problem</span></a></li>
     <li><a href="#ch-03"><span>03</span><span>Users</span></a></li>
-    <li><a href="#ch-04"><span>04</span><span>Sensors</span></a></li>
-    <li><a href="#ch-05"><span>05</span><span>Live scope</span></a></li>
+    <li><a href="#ch-04"><span>04</span><span>Camera</span></a></li>
+    <li><a href="#ch-05"><span>05</span><span>Replay scope</span></a></li>
     <li><a href="#ch-06"><span>06</span><span>Func. reqs</span></a></li>
     <li><a href="#ch-07"><span>07</span><span>Non-func.</span></a></li>
     <li><a href="#ch-08"><span>08</span><span>UX / UI</span></a></li>
@@ -272,35 +278,36 @@ footer { padding: var(--s8) 0; color: var(--muted); font-size: var(--step--1); b
   <div class="panel">
     <p class="eyebrow"><b>CH00</b> · Product requirements document</p>
     <h1 id="t-title" data-type="LiftRight PRD">LiftRight PRD</h1>
-    <p class="sub">Real-time lifting form coach · Dual IMU · Deterministic signal processing · No ML</p>
+    <p class="sub">Real-time lifting form coach · Phone camera only · On-device pose keypoints · Deterministic geometry after the model</p>
     <div class="badges">
-      <span class="tag p0">v1.1</span>
+      <span class="tag p0">v2.0</span>
       <span class="tag chg">Draft for Review</span>
-      <span class="tag">2026-12-18</span>
-      <span class="tag new">Supersedes v1.0</span>
+      <span class="tag">2026-12-19</span>
+      <span class="tag new">Software only: no wearables</span>
     </div>
     <div class="cards3">
       <div class="mcard">
-        <div class="lbl"><i style="background:var(--ch-flex)"></i>CH1 · Flexion</div>
-        <div class="val">30° <small>lumbar · ±3° target</small></div>
-        <p>Thorax pitch minus pelvis pitch, both measured against gravity. Default coaching threshold, configurable.</p>
+        <div class="lbl"><i style="background:var(--ch-flex)"></i>CH1 · Forward bend</div>
+        <div class="val">45° <small>trunk inclination</small></div>
+        <p>Angle of the hip→shoulder line against the upright pose captured at calibration. Plus a stoop cue when the trunk is far forward and the knees are straight.</p>
       </div>
       <div class="mcard">
         <div class="lbl"><i style="background:var(--ch-asym)"></i>CH2 · Asymmetry</div>
-        <div class="val">15° / 10° <small>twist ±5° · side ±3°</small></div>
-        <p>v1.0 said 10° at ±2°, which a 6-axis IMU in a factory can't reliably measure. See <a href="#g4">G4</a>.</p>
+        <div class="val">20° / 12° <small>twist · side</small></div>
+        <p>Twist uses the pose model's depth estimate and is the least accurate channel. Side bend is measured only when the camera faces the lifter. See <a href="#g4">G4</a>.</p>
       </div>
       <div class="mcard">
         <div class="lbl"><i style="background:var(--ch-speed)"></i>CH3 · Speed</div>
         <div class="val">90°/s <small>provisional</small></div>
-        <p>Trunk angular velocity replaces jerk as the alert channel. Jerk is still logged. See <a href="#g5">G5</a>.</p>
+        <p>Rate of change of the forward-bend angle, smoothed. Counted only while the trunk is bent. See <a href="#g5">G5</a>.</p>
       </div>
     </div>
     <div class="trigger" aria-label="Default trigger settings">
       <span>TRIG ▸</span>
-      <span><b>Flexion</b> &gt; 30° for ≥200 ms</span>
-      <span><b>Twist</b> &gt; 15° · <b>Side</b> &gt; 10°</span>
+      <span><b>Bend</b> &gt; 45° for ≥200 ms</span>
+      <span><b>Twist</b> &gt; 20° · <b>Side</b> &gt; 12°</span>
       <span><b>Speed</b> &gt; 90°/s</span>
+      <span><b>Stoop</b> trunk &gt; 40° with knees &lt; 25°</span>
       <span>hyst 10% · refractory 2 s</span>
     </div>
   </div>
@@ -308,36 +315,38 @@ footer { padding: var(--s8) 0; color: var(--muted); font-size: var(--step--1); b
 
 <!-- ===================== 01 REVIEW ===================== -->
 <section class="ch" id="ch-01" aria-labelledby="h-01">
-  <p class="eyebrow"><b>CH01</b> · Review of v1.0</p>
+  <p class="eyebrow"><b>CH01</b> · Review of v1.0 and v1.1</p>
   <h2 id="h-01">What changed and why</h2>
-  <p class="lede">We checked v1.0 against published evidence, sensor physics, and the privacy and security exposure of a worker-worn device. We found 16 gaps. Four of them would sink the product with a judge, a safety manager, or a regulator, so they are fixed first.</p>
+  <p class="lede">v1.1 fixed 16 gaps in v1.0 but still needed two body-worn sensors and their firmware. v2.0 drops all custom hardware. A phone on a stand watches the lifter, an on-device pose model finds the joints, and closed-form geometry does the rest. Two new gaps (G17, G18) come with that change.</p>
 
   <div class="callout">
     <strong>Key judgment</strong>
-    <p>LiftRight should present itself as a <em>movement-exposure coach</em>, not an injury-prevention device. Good evidence that lumbar flexion during lifting causes back pain doesn't exist (G1). Good evidence that IMUs can measure trunk posture does. So we sell the measurement, the awareness, and the reduction in exposure, and we test the behavior change in a pilot.</p>
+    <p>LiftRight is a <em>movement-exposure coach</em>, not an injury-prevention device. Good evidence that lumbar flexion during lifting causes back pain doesn't exist (G1). A camera sees the line of the trunk, not the curve of the lower back, so v2.0 measures and coaches trunk inclination, twist, side bend, speed and stooping. It makes no claim about spinal curvature.</p>
   </div>
 
   <div class="tbl" role="region" aria-label="Gap register" tabindex="0">
     <span class="src">Severity: Critical · High · Medium</span>
     <table>
-      <thead><tr><th>ID</th><th>Gap in v1.0</th><th>Sev.</th><th>Fix in v1.1</th><th>§</th></tr></thead>
+      <thead><tr><th>ID</th><th>Gap</th><th>Sev.</th><th>Fix in v2.0</th><th>§</th></tr></thead>
       <tbody>
-        <tr class="p0"><td class="id">G1</td><td>The causal claim "flexion → back injury" has weak support. A meta-analysis found low-quality evidence that lumbar flexion during lifting is <em>not</em> a risk factor for low back pain [R3].</td><td><span class="tag crit">Crit</span></td><td>Reposition as exposure monitoring and coaching. No diagnostic or injury-prevention claims. Primary outcome changes to measured reduction in exposure.</td><td><a href="#ch-02">02</a></td></tr>
-        <tr class="p0" id="g2"><td class="id">G2</td><td>"$13.4B" had no edition or year. "2 weeks" and "1:10" had no source.</td><td><span class="tag hi">High</span></td><td>Replaced with the latest Liberty Mutual WSI figure, edition and data year cited [R1]. Unsourced figures are marked <code>[source needed]</code> until verified.</td><td><a href="#ch-02">02</a></td></tr>
-        <tr class="p0"><td class="id">G3</td><td>30° threshold had no stated basis. It wasn't clear whether it meant trunk inclination or lumbar flexion.</td><td><span class="tag hi">High</span></td><td>Defined precisely: CH1 is lumbar (thoraco-pelvic) flexion. Trunk inclination is logged separately in ISO 11226 bands (0–20°, 20–60°, &gt;60°) [R5]. Every threshold has a provenance row.</td><td><a href="#ch-04">04</a></td></tr>
-        <tr class="p0" id="g4"><td class="id">G4</td><td>"Asymmetry ±2°" needs heading. Magnetometers are distorted near steel racking and machinery, and transverse-plane errors up to ~8° RMSE are reported [R6].</td><td><span class="tag crit">Crit</span></td><td>No magnetometer. Twist is the gyro-integrated difference in vertical rotation rate between thorax and pelvis, re-zeroed during still upright stance. Lateral bend is measured against gravity. Targets are honest: twist ±5°, side ±3°.</td><td><a href="#ch-04">04</a></td></tr>
-        <tr class="p0" id="g5"><td class="id">G5</td><td>Jerk &gt; 50 m/s³ has no validated injury link, and differentiating noisy accelerometer data twice amplifies noise.</td><td><span class="tag hi">High</span></td><td>CH3 becomes trunk sagittal velocity, read directly from the gyro. Velocity and acceleration of trunk motion are known lifting-risk factors [R7][R8]. Jerk is filtered (6 Hz Butterworth), logged, and doesn't alert by default.</td><td><a href="#ch-04">04</a></td></tr>
-        <tr id="g6"><td class="id">G6</td><td>Assumes feedback changes behavior. A 6-week field study found no early change in posture [R4]. Alarm fatigue isn't addressed.</td><td><span class="tag hi">High</span></td><td>Alerts are debounced (200 ms), use 10% hysteresis and a 2 s refractory period, and are summarized per rep. The pilot is A-B-A (baseline, feedback, washout), with behavior change as the primary outcome.</td><td><a href="#ch-11">11</a></td></tr>
-        <tr><td class="id">G7</td><td>The calibration wizard was unspecified. Sensor mounting errors, slip, and heading misalignment were ignored.</td><td><span class="tag hi">High</span></td><td>Two-step calibration: still stance (bias and tilt), then a slow bend (heading). Quality gates. Slip detection re-prompts calibration.</td><td><a href="#ch-04">04</a></td></tr>
-        <tr id="g8"><td class="id">G8</td><td>Worker surveillance and consent weren't addressed. Posture data is health-adjacent (GDPR Art. 9 risk).</td><td><span class="tag crit">Crit</span></td><td>Processing happens on the device. Raw IMU data never leaves the phone. Employers see only team aggregates (k ≥ 5). Workers own their data and must opt in. Data isn't used for discipline.</td><td><a href="#ch-10">10</a></td></tr>
-        <tr><td class="id">G9</td><td>No security model for BLE, the Serverpod API, or tokens.</td><td><span class="tag hi">High</span></td><td>Threat model: LE Secure Connections pairing, per-user authorization on every endpoint (no IDOR), TLS 1.3, secure token storage, signed firmware.</td><td><a href="#ch-10">10</a></td></tr>
-        <tr><td class="id">G10</td><td>False reassurance: "no alert" reads as "safe".</td><td><span class="tag hi">High</span></td><td>UI copy rule: never "safe" or "good lift", only "within your thresholds". The app never comments on load weight.</td><td><a href="#ch-08">08</a></td></tr>
-        <tr><td class="id">G11</td><td>Cites NIOSH but can't measure load, so the Lifting Index can't be computed.</td><td><span class="tag">Med</span></td><td>NIOSH RLE becomes an optional calculator. The user enters load and geometry, and the measured twist angle feeds the asymmetry multiplier. Labeled as an estimate.</td><td><a href="#ch-04">04</a></td></tr>
-        <tr><td class="id">G12</td><td>"Rep" wasn't defined.</td><td><span class="tag">Med</span></td><td>Defined as a state machine on inclination (start &gt;15°, end &lt;10°, ≥600 ms).</td><td><a href="#ch-04">04</a></td></tr>
-        <tr><td class="id">G13</td><td>Validation protocol was missing, and v1.0 said so itself.</td><td><span class="tag hi">High</span></td><td>Three tiers: synthetic bench (built, 13 passing tests), lab vs optical mocap (Bland–Altman, n ≥ 20), field pilot.</td><td><a href="#ch-11">11</a></td></tr>
-        <tr><td class="id">G14</td><td>Latency and battery targets had no budget breakdown.</td><td><span class="tag">Med</span></td><td>End-to-end budget: ≤150 ms from sensor sample to haptic, itemized.</td><td><a href="#ch-07">07</a></td></tr>
-        <tr><td class="id">G15</td><td>Audio feedback is masked by ear protection and noise. Visual feedback conflicts with tasks that need eyes on the work [R9].</td><td><span class="tag">Med</span></td><td>Haptic first, audio optional, and visual only in the post-rep summary.</td><td><a href="#ch-08">08</a></td></tr>
+        <tr class="p0"><td class="id">G1</td><td>The causal claim "flexion → back injury" has weak support. A meta-analysis found low-quality evidence that lumbar flexion during lifting is <em>not</em> a risk factor for low back pain [R3].</td><td><span class="tag crit">Crit</span></td><td>Positioned as exposure monitoring and coaching. No diagnostic or injury-prevention claims. Primary outcome is measured reduction in exposure.</td><td><a href="#ch-02">02</a></td></tr>
+        <tr class="p0" id="g2"><td class="id">G2</td><td>"$13.4B" had no edition or year. "2 weeks" and "1:10" had no source.</td><td><span class="tag hi">High</span></td><td>Replaced with the latest Liberty Mutual WSI figure, edition and data year cited [R1]. Unsourced figures are left out.</td><td><a href="#ch-02">02</a></td></tr>
+        <tr class="p0"><td class="id">G3</td><td>The 30° threshold had no stated basis, and "flexion" wasn't defined.</td><td><span class="tag hi">High</span></td><td>CH1 is defined as trunk inclination relative to the calibrated upright pose, which includes hip flexion. Default 45°, inside the ISO 11226 moderate band (20–60°) [R5]. A separate stoop cue (trunk &gt;40°, knees &lt;25°) covers the "bend your knees" case that a trunk angle alone can't. Every threshold has a provenance row.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr class="p0" id="g4"><td class="id">G4</td><td>v1.0 promised asymmetry at ±2°, which no low-cost sensor delivers in a factory.</td><td><span class="tag crit">Crit</span></td><td>Twist comes from the pose model's per-joint depth estimate, the noisiest coordinate it outputs. It is labeled <em>approximate</em> in the app, gets a slower filter, and defaults to 20°. Side bend is measured only from the front, where it's in the image plane. Accuracy targets are set by the Tier 2 study, not assumed.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr class="p0" id="g5"><td class="id">G5</td><td>Jerk &gt; 50 m/s³ has no validated injury link, and double-differentiating noisy data amplifies noise.</td><td><span class="tag hi">High</span></td><td>Jerk is dropped. CH3 is trunk angular velocity: the derivative of the filtered bend angle, smoothed with a 3 Hz EMA. Trunk velocity is a known lifting-risk factor [R7][R8]. A glitch gate drops frames implying more than 600°/s.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr id="g6"><td class="id">G6</td><td>Assumes feedback changes behavior. A 6-week field study found no early change in posture [R4]. Alarm fatigue isn't addressed.</td><td><span class="tag hi">High</span></td><td>Cues are debounced (200 ms), use 10% hysteresis and a 2 s refractory period, and are summarized per rep. The pilot is A-B-A (baseline, feedback, washout).</td><td><a href="#ch-11">11</a></td></tr>
+        <tr><td class="id">G7</td><td>Calibration was unspecified.</td><td><span class="tag hi">High</span></td><td>3 s standing calibration with quality gates: trunk and knees visible, standing still, upright, and a clean side or front view (angled views are rejected with advice). If the view changes mid-session, the session is flagged.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr id="g8"><td class="id">G8</td><td>Worker surveillance and consent weren't addressed. Posture data is health-adjacent (GDPR Art. 9 risk). A camera makes this worse.</td><td><span class="tag crit">Crit</span></td><td>Video frames are processed in memory and dropped. They are never saved, shown to anyone else, or uploaded. Only keypoint coordinates leave the camera code, and only session summaries reach the server. Employers see team aggregates only (k ≥ 5). Workers opt in and own their data.</td><td><a href="#ch-10">10</a></td></tr>
+        <tr><td class="id">G9</td><td>No security model for the API or tokens.</td><td><span class="tag hi">High</span></td><td>Threat model: per-user authorization on every endpoint (no IDOR), TLS, secure token storage, server-side validation of every value, camera permission requested only for the session.</td><td><a href="#ch-10">10</a></td></tr>
+        <tr><td class="id">G10</td><td>False reassurance: "no alert" reads as "safe".</td><td><span class="tag hi">High</span></td><td>UI copy rule: never "safe", "good lift" or "correct form", only "within your thresholds". The app never comments on load weight. Enforced by a test over every string the app shows.</td><td><a href="#ch-08">08</a></td></tr>
+        <tr><td class="id">G11</td><td>Cites NIOSH but can't measure load.</td><td><span class="tag">Med</span></td><td>NIOSH RLE is an optional calculator. The user enters load and geometry; the measured twist feeds the asymmetry multiplier. Labeled as an estimate.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr><td class="id">G12</td><td>"Rep" wasn't defined.</td><td><span class="tag">Med</span></td><td>State machine on the bend angle: start &gt;20°, end &lt;12°, at least 600 ms. A rep that loses tracking for more than 1 s is dropped and flagged.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr><td class="id">G13</td><td>Validation protocol was missing.</td><td><span class="tag hi">High</span></td><td>Three tiers: synthetic bench (built, 30 passing tests on synthetic keypoints), lab against optical mocap (Bland–Altman, n ≥ 20), field pilot.</td><td><a href="#ch-11">11</a></td></tr>
+        <tr><td class="id">G14</td><td>Latency targets had no budget.</td><td><span class="tag">Med</span></td><td>Itemized budget from movement to cue, camera and model included.</td><td><a href="#ch-07">07</a></td></tr>
+        <tr><td class="id">G15</td><td>Audio is masked by ear protection and noise. Visual feedback conflicts with tasks that need eyes on the work [R9].</td><td><span class="tag">Med</span></td><td>Short spoken cues or distinct tones from a phone 2–4 m away; volume and mode are settings. The screen shows a red border and the cue text as backup. Hearing protection remains a known limit (§12).</td><td><a href="#ch-08">08</a></td></tr>
         <tr><td class="id">G16</td><td>Offline sync conflicts and data retention weren't specified.</td><td><span class="tag">Med</span></td><td>Append-only session log with client UUIDs and idempotent upload. 90-day default retention, configurable by the user.</td><td><a href="#ch-06">06</a></td></tr>
+        <tr class="p0" id="g17"><td class="id">G17 <span class="tag new">new</span></td><td>v1.1 needed two custom IMU sensors, firmware, pairing and charging: cost, supply, and a device that workers must wear.</td><td><span class="tag crit">Crit</span></td><td>Software only. The phone camera and an on-device pose model (ML Kit, BlazePose topology) replace the sensors. Nothing is worn. The trade-offs are line of sight, a fixed working area, and lower twist accuracy, all stated in this document.</td><td><a href="#ch-04">04</a></td></tr>
+        <tr id="g18"><td class="id">G18 <span class="tag new">new</span></td><td>A camera loses the lifter when they turn, walk out of frame or get blocked by a load or rack.</td><td><span class="tag hi">High</span></td><td>Frames with trunk keypoints below 0.5 likelihood are not measured and give no cues. The app shows "Step back into view". Sessions with more than 10% lost time are flagged, and so are dropped reps.</td><td><a href="#ch-04">04</a></td></tr>
       </tbody>
     </table>
   </div>
@@ -350,28 +359,28 @@ footer { padding: var(--s8) 0; color: var(--muted); font-size: var(--step--1); b
   <div class="grid-asym">
     <div class="prose">
       <p>Overexertion involving outside sources (lifting, pushing, pulling, carrying, holding) ranks first among causes of serious nonfatal workplace injury in every edition of the Liberty Mutual Workplace Safety Index. The 2026 index, covering 2023 data, puts it at <span class="num">$13.07B</span> a year in direct U.S. workers' compensation costs [R1].</p>
-      <p>Safety teams rely on training, posters, and occasional observational audits. A Cochrane review found that manual-handling advice and training alone do not prevent back pain [R2]. Audits sample minutes out of a shift. A wearable logs posture all shift, and a 2020 warehouse study found workers spent 5.1% of their working time at 30–60° trunk flexion and 2.3% at 60–90° [R10].</p>
-      <p>The opportunity is <strong>measurement and in-the-moment awareness</strong> that costs about as much as a pair of safety boots, and doesn't need a camera, the cloud, or a black-box model.</p>
+      <p>Safety teams rely on training, posters, and occasional observational audits. A Cochrane review found that manual-handling advice and training alone do not prevent back pain [R2]. Audits sample minutes out of a shift. Continuous measurement shows exposure audits miss: a 2020 warehouse study found workers spent 5.1% of their working time at 30–60° trunk flexion and 2.3% at 60–90° [R10].</p>
+      <p>The opportunity is <strong>measurement and in-the-moment awareness</strong> with a phone the user already owns: no purchase, no wearable, no cloud processing of video, and no black-box score. The pose model only finds joints. Every number after that is geometry you can check.</p>
       <div class="callout warn">
         <strong>Evidence boundary (G1)</strong>
         <p>The link between lumbar flexion during lifting and back pain is contested [R3]. LiftRight measures and coaches movement exposure. It does not diagnose, predict injury, or certify a lift as safe.</p>
       </div>
     </div>
     <div class="tbl" role="region" aria-label="Why existing solutions fall short" tabindex="0">
-      <span class="src">Source: PRD §1, expanded in v1.1</span>
+      <span class="src">Source: PRD §1, revised in v2.0</span>
       <table>
-        <thead><tr><th>Solution</th><th>Limitation</th><th>Evidence</th></tr></thead>
+        <thead><tr><th>Solution</th><th>Limitation</th><th>LiftRight v2.0</th></tr></thead>
         <tbody>
-          <tr><td>Training / "lift with your legs"</td><td>Knowledge isn't behavior, and the effect fades.</td><td>Cochrane review: no effect on back pain [R2]</td></tr>
-          <tr><td>Observational audits (RULA/REBA)</td><td>Snapshots, observer bias, labor cost.</td><td>Continuous IMU logging shows the exposure audits miss [R10]</td></tr>
-          <tr><td>Camera / CV systems</td><td>Occlusion, privacy, ML opacity, fixed location.</td><td>A design trade-off, not a study</td></tr>
-          <tr><td>Single-IMU posture wearables</td><td>Can't tell a hip hinge from a rounded back, and can't measure twist.</td><td>One sensor measures inclination only (§04)</td></tr>
-          <tr><td>Back belts / exoskeletons</td><td>Expensive, mixed evidence, no feedback.</td><td>Not in scope for v1.1</td></tr>
+          <tr><td>Training / "lift with your legs"</td><td>Knowledge isn't behavior, and the effect fades. Cochrane: no effect on back pain [R2].</td><td>Cue during the lift, summary after</td></tr>
+          <tr><td>Observational audits (RULA/REBA)</td><td>Snapshots, observer bias, labor cost.</td><td>Every rep measured the same way</td></tr>
+          <tr><td>Cloud video analytics</td><td>Video leaves the site, opaque scores, subscription cost.</td><td>On-device; video never stored; scores are geometry</td></tr>
+          <tr><td>Posture wearables</td><td>Hardware to buy, charge, wear and lose. One sensor can't see knees.</td><td>No hardware; knees are in the frame (stoop cue)</td></tr>
+          <tr><td>Back belts / exoskeletons</td><td>Expensive, mixed evidence, no feedback.</td><td>Not in scope</td></tr>
         </tbody>
       </table>
     </div>
   </div>
-  <p class="muted" style="font-size:var(--step--1)">v1.0 figures "2 weeks" and "1:10" have no source and are left out until one is found <code>[source needed]</code>. The v1.0 figure "$13.4B" is replaced by the cited value above.</p>
+  <p class="muted" style="font-size:var(--step--1)">v1.0 figures "2 weeks" and "1:10" have no source and are left out until one is found. The v1.0 figure "$13.4B" is replaced by the cited value above.</p>
 </section>
 
 <!-- ===================== 03 USERS ===================== -->
@@ -379,125 +388,128 @@ footer { padding: var(--s8) 0; color: var(--muted); font-size: var(--step--1); b
   <p class="eyebrow"><b>CH03</b> · Target users and use cases</p>
   <h2 id="h-03">Four personas, one rule: the worker owns the data</h2>
   <div class="gallery">
-    <article class="pcard"><h4>📦 Warehouse picker</h4><div class="ctx">8–10 h shifts · 300+ lifts/day</div><p><b>Pain</b> Repetitive floor-level picks, twisting into totes.</p><p><b>Needs</b> Quiet haptic cue, no phone handling, works offline in the aisle.</p></article>
-    <article class="pcard"><h4>🏋️ Strength athlete / coach</h4><div class="ctx">Training sessions · deadlift, clean</div><p><b>Pain</b> Can't see their own spine position under load.</p><p><b>Needs</b> Per-rep numbers, configurable thresholds, export.</p></article>
-    <article class="pcard"><h4>🏭 EHS / safety manager</h4><div class="ctx">Site-level · 20–500 workers</div><p><b>Pain</b> No objective exposure data between audits.</p><p><b>Needs</b> Team-level trends only. Can't see individuals (k ≥ 5).</p></article>
-    <article class="pcard"><h4>🏥 Physiotherapist</h4><div class="ctx">Return-to-work programs</div><p><b>Pain</b> Has no record of how the patient moves at work.</p><p><b>Needs</b> Patient-shared session reports, with consent per share.</p></article>
+    <article class="pcard"><h4>📦 Packing / lifting station</h4><div class="ctx">Fixed bench or pallet · repeated lifts</div><p><b>Pain</b> Repetitive floor-level lifts, twisting to a conveyor.</p><p><b>Needs</b> Phone on a stand at the station, spoken cue, works offline.</p></article>
+    <article class="pcard"><h4>🏋️ Strength athlete / coach</h4><div class="ctx">Training sessions · deadlift, clean</div><p><b>Pain</b> Can't see their own trunk angle under load.</p><p><b>Needs</b> Per-rep numbers, configurable thresholds, export.</p></article>
+    <article class="pcard"><h4>🏭 EHS / safety manager</h4><div class="ctx">Site-level · 20–500 workers</div><p><b>Pain</b> No objective exposure data between audits.</p><p><b>Needs</b> Team-level trends only. Can't see individuals (k ≥ 5) or any video.</p></article>
+    <article class="pcard"><h4>🏥 Physiotherapist</h4><div class="ctx">Return-to-work programs</div><p><b>Pain</b> Has no record of how the patient moves.</p><p><b>Needs</b> Patient-shared session reports, with consent per share.</p></article>
   </div>
   <h3>Core use-case flow</h3>
   <ol class="flow" aria-label="Core use-case flow">
-    <li><b>Wear</b>Clip sensors at T8 and S1</li>
-    <li><b>Pair</b>BLE, Secure Connections</li>
-    <li><b>Calibrate</b>Stand 3 s, slow bend</li>
-    <li><b>Work / train</b>Haptic cue on threshold</li>
+    <li><b>Place phone</b>On a stand 2–4 m away, side-on (or facing you)</li>
+    <li><b>Calibrate</b>Stand still and upright for 3 s</li>
+    <li><b>Lift</b>Spoken cue or tone when a threshold is crossed</li>
     <li><b>Review</b>Per-rep summary and exposure bands</li>
     <li><b>Share (opt-in)</b>Coach, physio, or team aggregate</li>
   </ol>
-  <details><summary>Out of scope / contraindications (new)</summary>
-    <p>Diagnosis or treatment of back pain. Recommendations about how much load to lift. Use as the only control in a safety program. Users with pacemakers should check whether vibration motors and BLE are acceptable for their device. Users within the first 6 weeks after spinal surgery should use it only with clinician sign-off.</p>
+  <details><summary>Out of scope / contraindications</summary>
+    <p>Diagnosis or treatment of back pain. Recommendations about how much load to lift. Use as the only control in a safety program. Mobile work across a site (the lifter must stay in view of one phone). Users within the first 6 weeks after spinal surgery should use it only with clinician sign-off. Filming other people who haven't agreed: the app tracks one person, and co-workers in frame should be asked first.</p>
   </details>
 </section>
 
-<!-- ===================== 04 SENSOR STRATEGY ===================== -->
+<!-- ===================== 04 CAMERA STRATEGY ===================== -->
 <section class="ch" id="ch-04" aria-labelledby="h-04">
-  <p class="eyebrow"><b>CH04</b> · Sensor strategy (core)</p>
-  <h2 id="h-04">Two IMUs, gravity as the reference, and no model to trust</h2>
-  <p class="lede">Every number LiftRight shows comes from a closed-form calculation on raw samples. You can replay any alert from the log and get the same answer.</p>
+  <p class="eyebrow"><b>CH04</b> · Camera strategy (core)</p>
+  <h2 id="h-04">One phone, nine keypoints, and geometry you can check</h2>
+  <p class="lede">The only learned component is the pose model that turns a camera frame into joint positions. Everything after that is closed-form, deterministic, and replayable: the same keypoints always give the same angles, cues and reps.</p>
 
   <div class="sticky-split">
     <div class="left" aria-label="Channel settings">
       <div class="chset" style="border-left:3px solid var(--ch-flex)">
-        <h4><span>CH1 Flexion</span><span class="num">30°</span></h4>
-        <dl><dt>Sensors</dt><dd>Thorax + pelvis</dd><dt>Calc</dt><dd>θ<sub>thorax</sub> − θ<sub>pelvis</sub></dd><dt>Accuracy</dt><dd>±3° (sim: 1.8° max)</dd><dt>Config</dt><dd>15–60°, per user</dd></dl>
+        <h4><span>CH1 Forward bend</span><span class="num">45°</span></h4>
+        <dl><dt>Keypoints</dt><dd>Shoulders + hips</dd><dt>Calc</dt><dd>∠(hip-mid→shoulder-mid) − ∠<sub>upright</sub></dd><dt>Views</dt><dd>Side (direct) · front (foreshortening)</dd><dt>Config</dt><dd>20–75°</dd></dl>
+      </div>
+      <div class="chset" style="border-left:3px solid var(--warn)">
+        <h4><span>Stoop cue</span><span class="num">40° / 25°</span></h4>
+        <dl><dt>Keypoints</dt><dd>+ knees, ankles</dd><dt>Calc</dt><dd>bend &gt; 40° and knee flexion &lt; 25°</dd><dt>Views</dt><dd>Side only</dd><dt>Config</dt><dd>On/off</dd></dl>
       </div>
       <div class="chset" style="border-left:3px solid var(--ch-asym)">
-        <h4><span>CH2 Asymmetry</span><span class="num">15° / 10°</span></h4>
-        <dl><dt>Sensors</dt><dd>Thorax + pelvis gyro</dd><dt>Calc</dt><dd>∫(ω<sub>z,T</sub> − ω<sub>z,P</sub>)dt · φ<sub>T</sub> − φ<sub>P</sub></dd><dt>Accuracy</dt><dd>twist ±5° · side ±3°</dd><dt>Config</dt><dd>twist 10–30°, side 5–20°</dd></dl>
+        <h4><span>CH2 Asymmetry</span><span class="num">20° / 12°</span></h4>
+        <dl><dt>Keypoints</dt><dd>Shoulders + hips, with depth</dd><dt>Calc</dt><dd>shoulder line vs hip line, in the plane ⟂ trunk · side bend in image plane</dd><dt>Accuracy</dt><dd>twist approximate · side bend front view only</dd><dt>Config</dt><dd>twist 10–40°, side 5–25°</dd></dl>
       </div>
       <div class="chset" style="border-left:3px solid var(--ch-speed)">
         <h4><span>CH3 Speed</span><span class="num">90°/s</span></h4>
-        <dl><dt>Sensors</dt><dd>Thorax gyro (y)</dd><dt>Calc</dt><dd>ω<sub>y,T</sub> while inclination &gt; 15°</dd><dt>Status</dt><dd>Provisional. Set from pilot baseline (P90)</dd><dt>Logged</dt><dd>Jerk (6 Hz LP), no alert</dd></dl>
+        <dl><dt>Calc</dt><dd>EMA<sub>3 Hz</sub>(d bend / dt) while |bend| &gt; 10°</dd><dt>Status</dt><dd>Provisional. Set from pilot baseline (P90)</dd><dt>Config</dt><dd>30–240°/s</dd></dl>
       </div>
     </div>
     <div>
-      <h3 style="margin-top:0">4.1 Placement</h3>
-      <p>Thorax sensor over the T8 spinous process. Pelvis sensor over S1 or the sacrum, on a belt clip. Two sensors are the minimum that can tell a <em>hip hinge</em> (pelvis rotates, lumbar stays neutral) from a <em>stoop</em> (lumbar rounds). One sensor can't, and that's the gap in single-IMU products.</p>
+      <h3 style="margin-top:0">4.1 Placement and views</h3>
+      <p>The phone stands on a tripod, shelf or bench 2–4 m away, at about hip height, with the lifter's whole body in frame. Calibration classifies the view from the shoulder-width to trunk-length ratio of the standing pose: below 0.35 is a <strong>side view</strong>, above 0.55 a <strong>front view</strong>, and anything in between is rejected as angled, with advice to move the phone. Side view is recommended: forward bend and knee angle are in the image plane, so it gives the stoop cue. Front view gives side bend and a better twist estimate, and measures forward bend from trunk foreshortening.</p>
 
-      <h3>4.2 Pipeline (per sample, 100 Hz)</h3>
-<pre><span class="c">// 1. calibration (once per session)</span>
-bias   = mean(gyro_static)                       <span class="c">// ≥ 3 s, quality-gated</span>
-mount  = R(tilt: a_static → +z) · R(heading: bend axis → +y)
-<span class="c">// 2. orientation, 6-axis Mahony filter, no magnetometer</span>
-e      = â × v̂(q)          <span class="c">// skipped when |‖a‖−g|/g &gt; 0.08 (dynamic)</span>
-q      ← q + ½ q ⊗ (ω + Kp·e + Ki∫e) Δt   <span class="c">// Kp = 1.0, Ki = 0.05</span>
-<span class="c">// 3. channels</span>
-<span class="k">flexion</span>  = pitch(q_T) − pitch(q_P)
-<span class="k">lateral</span>  = roll(q_T)  − roll(q_P)
-<span class="k">twist</span>   += (v̂(q_T)·ω_T − v̂(q_P)·ω_P) Δt   <span class="c">// relaxes to 0 when still &amp; upright</span>
-<span class="k">speed</span>    = ω_T,y
-jerk     = LP₆(‖d/dt LP₆(a_T)‖)                <span class="c">// logged only</span>
-<span class="c">// 4. alert hygiene, per channel</span>
+      <h3>4.2 Pipeline (per camera frame, ~30 fps)</h3>
+<pre><span class="c">// 0. pose model (ML Kit, stream mode, on device)</span>
+frame → 9 keypoints {x, y, z, likelihood}   <span class="c">// frame dropped after this; never stored</span>
+<span class="c">// 1. calibration (once per session, 3 s standing)</span>
+upright = mean ∠(hip-mid → shoulder-mid)   <span class="c">// absorbs phone roll</span>
+view    = side | front from shoulder/trunk ratio; facing = ±1
+<span class="c">// 2. per frame</span>
+skip if trunk likelihood &lt; 0.5                 <span class="c">// "Step back into view"</span>
+<span class="k">bend</span>   = facing · (∠trunk − upright)          <span class="c">// side</span>
+         = ±acos(L / L₀), sign from depth       <span class="c">// front</span>
+drop frame if |Δbend/Δt| &gt; 600°/s           <span class="c">// keypoint glitch</span>
+<span class="k">side</span>   = ∠trunk − upright                     <span class="c">// front view only</span>
+<span class="k">twist</span>  = ∠(shoulder line, hip line) in plane ⟂ trunk, 3-D with z
+<span class="k">speed</span>  = EMA₃ₕ𝓏(d bend/dt)
+<span class="k">stoop</span>  = bend &gt; 40° ∧ knee flexion &lt; 25°       <span class="c">// side view only</span>
+filters: One-Euro (min cutoff 1.5 Hz, β 0.03); twist (0.5 Hz, β 0.004)
+<span class="c">// 3. cue hygiene, per channel</span>
 fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s</pre>
 
-      <h3>4.3 Why no ML</h3>
-      <p>With two rigid segments and gravity, the physics is well defined. A learned model would add a training-data dependency, risk of bias across body types, and outputs nobody can explain, and it would gain no accuracy on a quantity we can compute directly. Being deterministic also makes the system testable. The synthetic test suite in §11 checks every channel against ground truth.</p>
+      <h3>4.3 Where ML is used, and where it isn't</h3>
+      <p>The pose model is a pretrained, widely deployed component that runs on the phone. LiftRight doesn't train it or ask it for a judgment, only for joint positions. All scoring, thresholds and reps are explicit formulas with unit tests. That keeps outputs explainable, makes bias testable (Tier 2 stratifies by body type, clothing and lighting), and lets the model be swapped without changing the rules.</p>
 
-      <h3>4.4 Why no magnetometer (G4)</h3>
-      <p>Heading from a magnetometer fails next to steel racking, forklifts, and motors [R6]. LiftRight computes only <em>relative</em> twist between two sensors over a single lift lasting a few seconds. Gyro drift over a few seconds is small (≈1°/s residual bias leaves under 3° error across a 2.5 s lift), and twist relaxes to zero whenever the worker stands still and upright. <strong>Assumption:</strong> neutral stance means zero twist. We log violations of this assumption (twist that persists while still) as a data-quality flag.</p>
+      <h3>4.4 What a camera can't see</h3>
+      <p>A camera sees the hip→shoulder line, so CH1 includes hip flexion and can't separate a good hip hinge from a rounded lower back with the same trunk angle. The stoop cue uses the knees as a proxy: a far-forward trunk with straight knees is the pattern "bend your knees" coaching targets. Depth (z) is estimated by the model from a single image and is noisy, so only twist and the front-view sign of bend use it. Loose clothing, boxes in front of the hips, poor light and other people in frame all reduce keypoint quality, and are handled by the likelihood gate and data-quality flags rather than guessed through.</p>
 
       <h3>4.5 Rep definition (G12)</h3>
-      <p>A rep starts when trunk inclination rises above <code>15°</code> and ends when it falls below <code>10°</code>. Excursions shorter than <code>600 ms</code> are ignored. Each rep records peak flexion, twist, lateral bend, speed, and jerk, plus which channels fired.</p>
+      <p>A rep starts when the bend angle rises above <code>20°</code> and ends when it falls below <code>12°</code>. Excursions shorter than <code>600 ms</code> are ignored. A tracking gap over 1 s abandons the rep. Each rep records peak bend, twist, speed, side bend (front view) and knee flexion (side view), plus which channels fired.</p>
 
       <h3>4.6 Threshold provenance (G3)</h3>
     </div>
   </div>
 
   <div class="tbl" role="region" aria-label="Threshold provenance" tabindex="0">
-    <span class="src">Every default is configurable. "Provisional" means a pilot must confirm it.</span>
+    <span class="src">Every default is configurable within the range shown in §04. "Provisional" means a pilot must confirm it.</span>
     <table>
       <thead><tr><th>Parameter</th><th>Default</th><th>Basis</th><th>Status</th></tr></thead>
       <tbody>
-        <tr><td>Lumbar flexion alert</td><td class="num">30°</td><td>Kept from v1.0 as a coaching cue toward a hip hinge. Not an injury cut-off (G1).</td><td><span class="tag chg">Provisional</span></td></tr>
+        <tr><td>Forward-bend alert</td><td class="num">45°</td><td>Trunk inclination, so it includes hip flexion. Set inside the ISO 11226 moderate band (20–60°) [R5] as a coaching cue, not an injury cut-off (G1).</td><td><span class="tag chg">Provisional</span></td></tr>
         <tr><td>Trunk inclination bands</td><td class="num">20° / 60°</td><td>ISO 11226 static posture bands: neutral, moderate, awkward [R5]. Applied to dynamic lifting as an approximation.</td><td><span class="tag p0">Standard</span></td></tr>
-        <tr><td>Lateral bend alert</td><td class="num">10°</td><td>ISO 11226-derived neutral band of ±10° [R5].</td><td><span class="tag p0">Standard</span></td></tr>
-        <tr><td>Axial twist alert</td><td class="num">15°</td><td>v1.0 used 10°, which is too close to the ±5° measurement uncertainty and would cause false alarms. NIOSH treats any asymmetry as reducing the recommended weight limit (AM = 1 − 0.0032A) [R11].</td><td><span class="tag chg">Provisional</span></td></tr>
-        <tr><td>Sagittal speed alert</td><td class="num">90°/s</td><td>Trunk velocity is a known risk factor [R7][R8], but no universal cut-off exists. Re-base at each site to the P90 of a 1-week no-feedback baseline.</td><td><span class="tag chg">Provisional</span></td></tr>
-        <tr><td>Jerk</td><td class="num">50 m/s³</td><td>Kept from v1.0 for logging only. No validated injury threshold exists (G5).</td><td><span class="tag">Log only</span></td></tr>
+        <tr><td>Stoop cue</td><td class="num">40° · 25°</td><td>Bend past 40° with knees under 25° flexion. A coaching heuristic for "bend your knees", not a standard.</td><td><span class="tag chg">Provisional</span></td></tr>
+        <tr><td>Side-bend alert</td><td class="num">12°</td><td>ISO 11226-derived neutral band of ±10° [R5], plus a margin for keypoint noise.</td><td><span class="tag chg">Provisional</span></td></tr>
+        <tr><td>Twist alert</td><td class="num">20°</td><td>Set well above the resting noise of the depth-based estimate in the 60 s synthetic standing test, which never reaches it. NIOSH treats any asymmetry as reducing the recommended weight limit (AM = 1 − 0.0032A) [R11].</td><td><span class="tag chg">Provisional</span></td></tr>
+        <tr><td>Speed alert</td><td class="num">90°/s</td><td>Trunk velocity is a known risk factor [R7][R8], but no universal cut-off exists. Re-base at each site to the P90 of a 1-week no-feedback baseline.</td><td><span class="tag chg">Provisional</span></td></tr>
       </tbody>
     </table>
   </div>
 
   <h3>4.7 NIOSH Revised Lifting Equation: optional calculator (G11)</h3>
-  <p class="prose">The NIOSH equation needs the load weight, which IMUs can't measure. LiftRight offers it as an optional calculator. The user enters load, horizontal distance H, vertical height V, and travel distance D. The <em>measured</em> twist angle feeds the asymmetry multiplier. RWL = 23 kg · HM · VM · DM · AM · FM · CM, and LI = load / RWL. An LI above 1 is labeled as elevated exposure and is never called unsafe or safe [R11].</p>
+  <p class="prose">The NIOSH equation needs the load weight, which a camera can't weigh. LiftRight offers it as an optional calculator. The user enters load, horizontal distance H, vertical height V, and travel distance D. The <em>measured</em> twist angle feeds the asymmetry multiplier. RWL = 23 kg · HM · VM · DM · AM · FM · CM, and LI = load / RWL. An LI above 1 is labeled as elevated exposure and is never called unsafe or safe [R11].</p>
 </section>
 
-<!-- ===================== 05 LIVE SCOPE ===================== -->
+<!-- ===================== 05 REPLAY SCOPE ===================== -->
 <section class="ch" id="ch-05" aria-labelledby="h-05">
-  <p class="eyebrow"><b>CH05</b> · Live scope</p>
-  <h2 id="h-05">The real pipeline, running in this page</h2>
-  <p class="lede">This page runs the same <code>pipeline.js</code> that the tests exercise. Pick a lift style to stream synthetic 100 Hz dual-IMU data, with noise and gyro bias, through calibration, filtering, channel thresholds, and rep detection.</p>
+  <p class="eyebrow"><b>CH05</b> · Replay scope</p>
+  <h2 id="h-05">The real pipeline's output, frame by frame</h2>
+  <p class="lede">This replays sessions produced by the Dart pipeline the app ships (<code>packages/liftright_core</code>) on synthetic camera keypoints, exported by <code>tool/export_demo.dart</code>. The page draws what the pipeline computed. It doesn't recompute anything, so it can't drift from the tested code.</p>
   <div class="scope" id="scope">
     <div class="scope-head">
-      <span>CH1 <span style="color:var(--ch-flex)">■</span> flexion · CH2 <span style="color:var(--ch-asym)">■</span> twist <span style="color:var(--ch-asym);opacity:.6">■</span> side · CH3 <span style="color:var(--ch-speed)">■</span> speed ÷2 · <span style="color:var(--accent)">- -</span> thresholds</span>
-      <span>reps <output id="sc-reps">0</output> · alerts <output id="sc-alerts">0</output> · cal <output id="sc-cal">—</output></span>
+      <span>CH1 <span style="color:var(--ch-flex)">■</span> bend <span style="color:var(--muted)">┄</span> truth · CH2 <span style="color:var(--ch-asym)">■</span> twist <span style="color:var(--ch-asym);opacity:.6">■</span> side · CH3 <span style="color:var(--ch-speed)">■</span> speed ÷3 · <span style="color:var(--accent)">- -</span> thresholds</span>
+      <span>view <output id="sc-view">—</output> · reps <output id="sc-reps">0</output> · cues <output id="sc-alerts">0</output></span>
     </div>
-    <canvas id="sc-canvas" role="img" aria-label="Scrolling plot of flexion, twist, lateral bend and speed with threshold lines"></canvas>
+    <div class="scope-body">
+      <canvas id="sc-skel" role="img" aria-label="Stick figure drawn from the pose keypoints"></canvas>
+      <canvas id="sc-canvas" role="img" aria-label="Scrolling plot of bend, twist, side bend and speed with threshold lines"></canvas>
+    </div>
     <div class="scope-ctl">
-      <fieldset><legend>Lift</legend>
-        <button type="button" data-style="hinge" aria-pressed="true">Hip hinge</button>
-        <button type="button" data-style="stoop" aria-pressed="false">Stoop</button>
-        <button type="button" data-style="twist" aria-pressed="false">Twist</button>
-        <button type="button" data-style="fast" aria-pressed="false">Fast</button>
-        <button type="button" data-style="mixed" aria-pressed="false">Mixed shift</button>
-      </fieldset>
-      <label class="tg"><input type="checkbox" id="sc-bias" checked> gyro bias ≈1°/s</label>
+      <fieldset id="sc-scen"><legend>Lift</legend></fieldset>
       <button type="button" id="sc-pause" aria-pressed="false">Pause</button>
       <div class="leds" aria-live="polite">
-        <span class="led" data-ch="flexion">FLEX</span><span class="led" data-ch="twist">TWIST</span><span class="led" data-ch="lateral">SIDE</span><span class="led" data-ch="speed">SPEED</span>
+        <span class="led" data-ch="flexion">BEND</span><span class="led" data-ch="stoop">STOOP</span><span class="led" data-ch="twist">TWIST</span><span class="led" data-ch="lateral">SIDE</span><span class="led" data-ch="speed">SPEED</span>
       </div>
     </div>
+    <p class="scope-note" id="sc-note"></p>
     <div class="replog" id="sc-log" aria-live="polite"><div>Rep log appears here.</div></div>
-    <noscript><p style="padding:1rem">The live scope needs JavaScript. The rest of the document works without it.</p></noscript>
+    <noscript><p style="padding:1rem">The replay scope needs JavaScript. The rest of the document works without it.</p></noscript>
   </div>
 </section>
 
@@ -505,20 +517,21 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
 <section class="ch" id="ch-06" aria-labelledby="h-06">
   <p class="eyebrow"><b>CH06</b> · Functional requirements</p>
   <h2 id="h-06">What it must do</h2>
-  <p class="lede">P0 = must ship for the demo · P1 = MVP · P2 = later. <span class="tag new">new</span> and <span class="tag chg">changed</span> mark changes from v1.0.</p>
+  <p class="lede">P0 = must ship for the demo · P1 = MVP · P2 = later. <span class="tag new">new</span> and <span class="tag chg">changed</span> mark changes from v1.1.</p>
 
   <div class="tbl" role="region" aria-label="Session flow requirements" tabindex="0">
     <table><caption>F · Session flow (Flutter client)</caption>
       <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
       <tbody>
-        <tr class="p0"><td class="id">F-01</td><td>Pair 2 sensors over BLE with LE Secure Connections. Assign thorax and pelvis roles, confirmed by a tap-to-blink test. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
-        <tr class="p0"><td class="id">F-02</td><td>Calibration wizard: 3 s still stance, then a slow forward bend. Fail and retry if accel error is ≥5% or gyro noise is ≥3°/s. <span class="tag new">new</span></td><td><span class="tag p0">P0</span></td></tr>
-        <tr class="p0"><td class="id">F-03</td><td>Compute CH1–CH3 on the device at 100 Hz using the §04 pipeline.</td><td><span class="tag p0">P0</span></td></tr>
-        <tr class="p0"><td class="id">F-04</td><td>Haptic cue within 150 ms of a threshold crossing (after debounce). One distinct pattern per channel.</td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-01</td><td>Camera setup screen: placement tips, live preview with skeleton overlay, and visibility checks for trunk and knees. Back or front camera. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-02</td><td>Calibration: 3 s countdown, then 3 s standing still. Fail with specific advice if keypoints aren't visible, the user moved, isn't upright, or the view is angled. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-03</td><td>Run pose detection and the §04 pipeline on the device for every processed frame. Drop frames while the detector is busy rather than queue them. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">F-04</td><td>Spoken cue (or a tone) after debounce, one short phrase per channel, e.g. "Less forward bend", "Bend your knees", "Slower". <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
         <tr class="p0"><td class="id">F-05</td><td>Detect and count reps (§4.5).</td><td><span class="tag p0">P0</span></td></tr>
-        <tr><td class="id">F-06</td><td>Slip detection: if pelvis or thorax tilt while still and upright drifts more than 8° from calibration, prompt recalibration. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
-        <tr><td class="id">F-07</td><td>Keep running with the screen locked (foreground service on Android, background BLE mode on iOS).</td><td><span class="tag">P1</span></td></tr>
-        <tr><td class="id">F-08</td><td>Raw-sample ring buffer (last 10 s) attached to each alert for on-device replay. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr class="p0"><td class="id">F-06</td><td>Tracking loss: no cues while the trunk isn't seen, an on-screen "Step back into view", and data-quality flags for lost time, dropped reps and a changed camera view. <span class="tag new">new</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">F-07</td><td>Keep the screen awake during a session. The camera must stay in the foreground; the session pauses if the app is backgrounded. <span class="tag chg">chg</span></td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">F-08</td><td>Keypoint ring buffer (last 10 s, no images) for on-device replay of a cue.</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">F-09</td><td>Demo mode: a simulated keypoint source for stores, judges and devices without a usable camera. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
       </tbody></table>
   </div>
 
@@ -526,9 +539,9 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
     <table><caption>R · Session summary</caption>
       <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
       <tbody>
-        <tr class="p0"><td class="id">R-01</td><td>Per-session: rep count, % of reps within thresholds, alerts per channel, time in ISO inclination bands. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
-        <tr><td class="id">R-02</td><td>Per-rep peaks table and sparkline.</td><td><span class="tag">P1</span></td></tr>
-        <tr><td class="id">R-03</td><td>Trend across sessions, measured against the user's own baseline, not other workers. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr class="p0"><td class="id">R-01</td><td>Per session: rep count, % of reps within thresholds, cues per channel, time in ISO inclination bands, data-quality flags.</td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">R-02</td><td>Per-rep peaks table (with knee flexion in side view).</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">R-03</td><td>Trend across sessions, measured against the user's own baseline, not other workers.</td><td><span class="tag">P1</span></td></tr>
         <tr><td class="id">R-04</td><td>Optional NIOSH RLE calculator using the measured twist (§4.7).</td><td><span class="tag">P1</span></td></tr>
         <tr class="p2"><td class="id">R-05</td><td>PDF export for a physio, generated on the device.</td><td><span class="tag">P2</span></td></tr>
       </tbody></table>
@@ -538,13 +551,13 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
     <table><caption>B · Backend (Serverpod)</caption>
       <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
       <tbody>
-        <tr class="p0"><td class="id">B-01</td><td>Email or passkey auth through Serverpod auth module. Short-lived access token and rotating refresh token. <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
-        <tr class="p0"><td class="id">B-02</td><td>Idempotent upload of session and rep summaries, keyed by a client UUID. <strong>No raw IMU data.</strong> <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
-        <tr class="p0"><td class="id">B-03</td><td>Every endpoint checks <code>session.userId == authUser.id</code>, or that a valid share grant exists. <span class="tag new">new</span></td><td><span class="tag p0">P0</span></td></tr>
-        <tr><td class="id">B-04</td><td>Share grants (coach or physio): scoped, expiring, revocable by the worker. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
-        <tr><td class="id">B-05</td><td>Team aggregate endpoint. Returns data only if the cohort has at least 5 consenting users. No per-person rows. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
-        <tr><td class="id">B-06</td><td>Retention job: delete after 90 days by default. Account deletion cascades within 30 days. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
-        <tr class="p2"><td class="id">B-07</td><td>Remote threshold profiles per site, signed by an admin and applied only after the worker accepts.</td><td><span class="tag">P2</span></td></tr>
+        <tr class="p0"><td class="id">B-01</td><td>Email auth through the Serverpod auth module. Short-lived access token and rotating refresh token.</td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">B-02</td><td>Idempotent upload of session and rep summaries, keyed by a client UUID. <strong>No video, images or keypoint streams.</strong> <span class="tag chg">chg</span></td><td><span class="tag p0">P0</span></td></tr>
+        <tr class="p0"><td class="id">B-03</td><td>Every endpoint checks that the caller owns the record, or that a valid share grant exists.</td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">B-04</td><td>Share grants (coach or physio): scoped, expiring, revocable by the worker.</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">B-05</td><td>Team aggregate endpoint. Returns data only if the cohort has at least 5 consenting users. No per-person rows.</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">B-06</td><td>Retention job: delete after 90 days by default. Account deletion cascades.</td><td><span class="tag">P1</span></td></tr>
+        <tr class="p2"><td class="id">B-07</td><td>Team threshold profiles, set by an admin and applied only after the worker accepts.</td><td><span class="tag">P2</span></td></tr>
       </tbody></table>
   </div>
 
@@ -552,10 +565,10 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
     <table><caption>S · Settings</caption>
       <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
       <tbody>
-        <tr class="p0"><td class="id">S-01</td><td>Per-channel enable/disable and threshold sliders within safe ranges (§04).</td><td><span class="tag p0">P0</span></td></tr>
-        <tr><td class="id">S-02</td><td>Feedback mode: haptic (default), audio, or both. Intensity setting.</td><td><span class="tag">P1</span></td></tr>
-        <tr><td class="id">S-03</td><td>"Quiet mode": collect data without cues, used for the baseline phase of the pilot. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
-        <tr><td class="id">S-04</td><td>Data controls: export, delete all, manage share grants, and leave team aggregates. <span class="tag new">new</span></td><td><span class="tag">P1</span></td></tr>
+        <tr class="p0"><td class="id">S-01</td><td>Per-channel enable/disable and threshold sliders within the ranges in §04. Stoop cue on/off.</td><td><span class="tag p0">P0</span></td></tr>
+        <tr><td class="id">S-02</td><td>Cue mode: spoken (default) or tones. <span class="tag chg">chg</span></td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">S-03</td><td>"Quiet mode": measure without cues, used for the baseline phase of the pilot.</td><td><span class="tag">P1</span></td></tr>
+        <tr><td class="id">S-04</td><td>Data controls: export, delete all, manage share grants, and leave team aggregates.</td><td><span class="tag">P1</span></td></tr>
         <tr class="p2"><td class="id">S-05</td><td>Language and units (°, imperial or metric for the NIOSH calculator).</td><td><span class="tag">P2</span></td></tr>
       </tbody></table>
   </div>
@@ -566,45 +579,47 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
   <p class="eyebrow"><b>CH07</b> · Non-functional requirements</p>
   <h2 id="h-07">Budgets, not adjectives</h2>
   <div class="nfr">
-    <div class="mcard"><div class="lbl">Latency</div><div class="val">≤150 ms</div><p>From sample to haptic: BLE interval 15 ms + buffer 20 ms + compute &lt;5 ms + debounce 200 ms (by design, excluded) + vibration motor rise ≈50 ms. Measured with a high-speed camera and an LED.</p></div>
-    <div class="mcard"><div class="lbl">Battery</div><div class="val">≥10 h</div><p>Sensor at 100 Hz for a full shift. Phone drain ≤15% per 8 h with the screen off.</p></div>
-    <div class="mcard"><div class="lbl">Accuracy</div><div class="val">±3° / ±5°</div><p>Flexion and side ±3°, twist ±5°, as 95% limits of agreement against optical mocap (§11).</p></div>
-    <div class="mcard"><div class="lbl">Privacy</div><div class="val">0 raw</div><p>No raw IMU data off the device. Server holds summaries only. Team views k ≥ 5.</p></div>
-    <div class="mcard"><div class="lbl">Platform</div><div class="val">iOS 16+ / Android 10+</div><p>Flutter. BLE 5.0 sensors with 6-axis IMU (accel ±8 g, gyro ±2000°/s).</p></div>
-    <div class="mcard"><div class="lbl">Offline</div><div class="val">100%</div><p>Full session and feedback with no network. Queued sync with retry and backoff.</p></div>
+    <div class="mcard"><div class="lbl">Latency</div><div class="val">≤300 ms</div><p>Movement to start of cue, debounce (200 ms, by design) excluded. Budget: frame interval 33 ms + pose model ≤80 ms (mid-range phone, to measure) + pipeline &lt;1 ms + filter lag ≈30 ms + speech start ≤150 ms. Tones start faster. Measured with a high-speed camera in Tier 2.</p></div>
+    <div class="mcard"><div class="lbl">Session length</div><div class="val">≥2 h</div><p>On battery, continuous camera and pose detection. Whole shifts need the phone on a charger at the station; this is a stated limit, not hidden.</p></div>
+    <div class="mcard"><div class="lbl">Accuracy</div><div class="val">targets</div><p>Bend and side bend ±5°, twist ±10°, as 95% limits of agreement against optical mocap (§11). These are targets for Tier 2, not measured results.</p></div>
+    <div class="mcard"><div class="lbl">Privacy</div><div class="val">0 frames</div><p>No image is stored or transmitted. Only keypoints leave the camera code. The server holds summaries only. Team views k ≥ 5.</p></div>
+    <div class="mcard"><div class="lbl">Platform</div><div class="val">Android 6+ / iOS 15.5+</div><p>Flutter. ML Kit pose detection (on device). Any phone with a camera; no other hardware.</p></div>
+    <div class="mcard"><div class="lbl">Offline</div><div class="val">100%</div><p>Full session and cues with no network. Queued sync with retry and backoff.</p></div>
   </div>
 </section>
 
 <!-- ===================== 08 UX ===================== -->
 <section class="ch" id="ch-08" aria-labelledby="h-08">
   <p class="eyebrow"><b>CH08</b> · UX / UI</p>
-  <h2 id="h-08">Five screens, haptics first</h2>
+  <h2 id="h-08">Five screens, voice first</h2>
   <div class="grid2">
     <div>
       <h3 style="margin-top:0">Screens</h3>
       <ol class="flow" style="flex-direction:column">
-        <li><b>Pair</b>Two sensor tiles; tap to blink and confirm role</li>
-        <li><b>Calibrate</b>Animated stance guide, quality meter, retry</li>
-        <li><b>Live</b>Three channel bars, rep counter, big Stop button</li>
-        <li><b>Summary</b>Reps, channel hits, ISO bands, NIOSH calculator</li>
-        <li><b>History & Settings</b>Trends against own baseline, thresholds, data controls</li>
+        <li><b>Set up camera</b>Placement tips, preview with skeleton, visibility checks, 3 s calibration</li>
+        <li><b>Live</b>Skeleton view, red border and cue text on a cue, channel bars, rep counter, big Stop button</li>
+        <li><b>Summary</b>Reps, channel hits, ISO bands, flags, NIOSH calculator</li>
+        <li><b>History</b>Trends against own baseline, PDF export</li>
+        <li><b>Settings &amp; account</b>Thresholds, cue mode, camera, data controls, sharing, teams</li>
       </ol>
     </div>
     <div>
       <h3 style="margin-top:0">Feedback matrix</h3>
       <div class="tbl" role="region" aria-label="Feedback matrix" tabindex="0" style="margin-top:0">
-        <span class="src">PRD §6, revised (G15)</span>
+        <span class="src">Revised for camera (G15)</span>
         <table>
-          <thead><tr><th>Trigger</th><th>Haptic</th><th>Audio (opt.)</th><th>Visual</th></tr></thead>
+          <thead><tr><th>Trigger</th><th>Spoken (default)</th><th>Tone mode</th><th>Screen</th></tr></thead>
           <tbody>
-            <tr><td style="color:var(--ch-flex)">■ Flexion</td><td>1 long (400 ms)</td><td>Low tone</td><td>CH1 bar red</td></tr>
-            <tr><td style="color:var(--ch-asym)">■ Asymmetry</td><td>2 short</td><td>Mid double</td><td>CH2 bar red</td></tr>
-            <tr><td style="color:var(--ch-speed)">■ Speed</td><td>3 rapid</td><td>High tick</td><td>CH3 bar red</td></tr>
+            <tr><td style="color:var(--ch-flex)">■ Forward bend</td><td>"Less forward bend"</td><td>Low tone</td><td>Bar red, border red</td></tr>
+            <tr><td style="color:var(--warn)">■ Stoop</td><td>"Bend your knees"</td><td>Low double</td><td>Knee bar red</td></tr>
+            <tr><td style="color:var(--ch-asym)">■ Twist</td><td>"Turn your feet, not your back"</td><td>Mid double</td><td>Bar red</td></tr>
+            <tr><td style="color:var(--ch-asym)">■ Side bend</td><td>"Stay level"</td><td>Mid single</td><td>Bar red</td></tr>
+            <tr><td style="color:var(--ch-speed)">■ Speed</td><td>"Slower"</td><td>High tick</td><td>Bar red</td></tr>
             <tr><td style="color:var(--ch-rep)">■ Rep done</td><td>None</td><td>None</td><td>Counter +1</td></tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:var(--step--1)">The patterns differ in count and length, not only in channel color, so the cues are distinguishable through gloves and by color-blind users. Visual cues are secondary, because tasks that need eyes on the work can't rely on visual feedback [R9].</p>
+      <p style="font-size:var(--step--1)">Cues are short and say what to do, not what went wrong. They are distinguishable by words or tone pattern, not by color. The screen is a backup, because tasks that need eyes on the work can't rely on visual feedback [R9].</p>
       <div class="callout warn"><strong>Copy rule (G10)</strong><p>Never use "safe", "good lift", or "correct form". Use "within your thresholds". Never comment on load weight.</p></div>
     </div>
   </div>
@@ -613,62 +628,56 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
 <!-- ===================== 09 DATA MODEL ===================== -->
 <section class="ch" id="ch-09" aria-labelledby="h-09">
   <p class="eyebrow"><b>CH09</b> · Data model</p>
-  <h2 id="h-09">Five entities, summaries only on the server</h2>
-  <p class="lede">v1.0 had four entities. v1.1 adds <code>CalibrationProfile</code>, so every session can be traced to the calibration it used, and <code>ShareGrant</code>, to make consent explicit. Raw samples live only in the on-device ring buffer.</p>
-<pre><span class="k">User</span>:              <span class="c"># server</span>
-  <span class="k">id</span>: uuid
-  email: string
-  consent: { aggregates: bool, research: bool, version: string, at: datetime }
+  <h2 id="h-09">Summaries only on the server</h2>
+  <p class="lede">v2.0 removes <code>SensorPair</code>. <code>CalibrationProfile</code> now stores the camera view and the standing pose ratios, so every session can be traced to the setup it used. Keypoints live only in the on-device ring buffer; images live nowhere.</p>
+<pre><span class="k">User</span>:              <span class="c"># server (Serverpod auth)</span>
+  <span class="k">id</span>: string
+  consent: { aggregates: bool, version: string, at: datetime }
   retentionDays: int = 90
-<span class="k">SensorPair</span>:        <span class="c"># server + device</span>
-  <span class="k">id</span>: uuid
-  <span class="fk">userId</span>: uuid → User
-  thoraxMac: string; pelvisMac: string; firmware: string
-<span class="k">CalibrationProfile</span>: <span class="c"># new in v1.1</span>
-  <span class="k">id</span>: uuid
-  <span class="fk">sensorPairId</span>: uuid → SensorPair
-  thoraxBias: [f32;3]; pelvisBias: [f32;3]
-  thoraxMount: quat; pelvisMount: quat
-  quality: { accErr: f32, gyroNoiseDps: f32, headingResolved: bool }
-  createdAt: datetime
-<span class="k">Session</span>:
-  <span class="k">id</span>: uuid                <span class="c"># client-generated, idempotent upload key</span>
-  <span class="fk">userId</span>: uuid → User
-  <span class="fk">calibrationId</span>: uuid → CalibrationProfile
-  thresholds: { flexion: f32, twist: f32, lateral: f32, speed: f32 }
-  mode: enum[feedback, quiet]
-  startedAt: datetime; endedAt: datetime
-  exposureSec: { neutral: f32, moderate: f32, awkward: f32 }
-  dataQualityFlags: [string]
-<span class="k">RepEvent</span>:
-  <span class="k">id</span>: uuid
-  <span class="fk">sessionId</span>: uuid → Session
-  index: int; startMs: int; durationMs: int
-  peak: { inclination, flexion, twist, lateral, speed, jerk: f32 }
-  flags: [enum[flexion, twist, lateral, speed]]
-<span class="k">ShareGrant</span>:        <span class="c"># new in v1.1 (consent)</span>
-  <span class="k">id</span>: uuid
-  <span class="fk">ownerId</span>: uuid → User; granteeEmail: string
+<span class="k">CalibrationProfile</span>:
+  <span class="k">clientId</span>: uuid
+  <span class="fk">ownerId</span>: → User
+  view: enum[side, front]; facing: ±1
+  uprightDeg, shoulderTorsoRatio, hipTorsoRatio, twistOffsetDeg: f64
+  meanLikelihood: f64 (0–1); createdAt: datetime
+<span class="k">LiftSession</span>:
+  <span class="k">clientId</span>: uuid           <span class="c"># idempotent upload key</span>
+  <span class="fk">ownerId</span>: → User; <span class="fk">calibrationClientId</span>: → CalibrationProfile
+  view: enum[side, front]; mode: enum[feedback, quiet]
+  thresholds: { flexion, twist, lateral, speed }
+  startedAt, endedAt: datetime
+  exposureSec: { neutral, moderate, awkward }
+  alerts: { flexion, twist, lateral, speed, stoop }: int
+  repCount, repsWithin: int; dataQualityFlags: [string]
+<span class="k">RepRecord</span>:
+  <span class="fk">liftSession</span>: → LiftSession (cascade)
+  idx, startMs, durationMs: int
+  peakFlexion, peakTwist, peakSpeed: f64
+  peakLateral: f64?        <span class="c"># front view only</span>
+  peakKneeFlexion: f64?    <span class="c"># side view only</span>
+  flags: [enum[flexion, twist, lateral, speed, stoop]]
+<span class="k">ShareGrant</span>:
+  <span class="fk">ownerId</span>: → User; <span class="fk">granteeId</span>: → User?
   scope: enum[sessions, summary]; expiresAt: datetime; revokedAt: datetime?</pre>
-  <p class="muted" style="font-size:var(--step--1)">Relationships: User 1–n SensorPair 1–n CalibrationProfile 1–n Session 1–n RepEvent. User 1–n ShareGrant. Primary keys are <span style="color:var(--accent)">green</span>. Foreign keys are <span style="text-decoration:underline dotted">dotted</span>.</p>
+  <p class="muted" style="font-size:var(--step--1)">Relationships: User 1–n CalibrationProfile 1–n LiftSession 1–n RepRecord. User 1–n ShareGrant. Keys are <span style="color:var(--accent)">green</span>. References are <span style="text-decoration:underline dotted">dotted</span>.</p>
 </section>
 
 <!-- ===================== 10 TRUST ===================== -->
 <section class="ch" id="ch-10" aria-labelledby="h-10">
-  <p class="eyebrow"><b>CH10</b> · Privacy, security and safety <span class="tag new">new</span></p>
+  <p class="eyebrow"><b>CH10</b> · Privacy, security and safety</p>
   <h2 id="h-10">Threat model</h2>
-  <p class="lede">A device that records how a worker moves can be used to discipline them. If workers think it will be, they won't wear it. Trust is a product requirement.</p>
+  <p class="lede">A camera pointed at workers looks like surveillance, and can be used that way. If workers think it will be, they won't turn it on. Trust is a product requirement.</p>
   <div class="tbl" role="region" aria-label="Threat model" tabindex="0">
     <table>
       <thead><tr><th>#</th><th>Threat</th><th>Impact</th><th>Mitigation</th><th>Req.</th></tr></thead>
       <tbody>
-        <tr class="p0"><td class="id">T1</td><td>Employer uses posture data to discipline or rank individuals</td><td>Workers reject the device, plus legal exposure (GDPR Art. 9/88, works councils)</td><td>No individual employer view. Aggregates only at k ≥ 5. Purpose limitation written into the ToS. Worker opt-in with a version-stamped consent.</td><td>B-05, S-04</td></tr>
-        <tr class="p0"><td class="id">T2</td><td>Another user's sessions read by changing the id (IDOR)</td><td>Health-adjacent data breach</td><td>Authorization check on every endpoint. Random UUIDs. Integration tests for cross-tenant access.</td><td>B-03</td></tr>
-        <tr><td class="id">T3</td><td>BLE eavesdropping or spoofed sensor</td><td>False data, privacy leak</td><td>LE Secure Connections (passkey or numeric comparison). Bond to known MACs. Reject unknown services.</td><td>F-01</td></tr>
-        <tr><td class="id">T4</td><td>Stolen phone or token</td><td>Session history exposed</td><td>Tokens in Keychain or Keystore. Refresh rotation and server-side revocation. Optional app lock.</td><td>B-01</td></tr>
-        <tr><td class="id">T5</td><td>Malicious sensor firmware</td><td>Sensor compromise</td><td>Signed OTA images, verified by the bootloader.</td><td>—</td></tr>
-        <tr><td class="id">T6</td><td>Upload flooding or replay</td><td>Service cost, corrupted data</td><td>Rate limits per user. Idempotent client UUIDs. Server-side schema validation and bounds checks on every value.</td><td>B-02</td></tr>
-        <tr><td class="id">T7</td><td>False negative read as "safe"</td><td>Overconfidence, injury, liability</td><td>Copy rule (§08). Disclaimer at onboarding. No load advice. Thresholds labeled provisional.</td><td>—</td></tr>
+        <tr class="p0"><td class="id">T1</td><td>Employer uses posture data to discipline or rank individuals</td><td>Workers reject the app, plus legal exposure (GDPR Art. 9/88, works councils)</td><td>No individual employer view. Aggregates only at k ≥ 5. Purpose limitation in the ToS. Worker opt-in with a version-stamped consent. The worker's own phone, started by the worker.</td><td>B-05, S-04</td></tr>
+        <tr class="p0"><td class="id">T2</td><td>Video of the worker or bystanders is recorded or leaked</td><td>Serious privacy harm; biometric data</td><td>Frames are processed in memory and discarded; no recording code path exists. No image upload endpoint. Only keypoints leave the camera class, only summaries leave the phone. Camera permission is used only while a session or setup screen is open.</td><td>F-03, B-02</td></tr>
+        <tr class="p0"><td class="id">T3</td><td>Another user's sessions read by changing the id (IDOR)</td><td>Health-adjacent data breach</td><td>Ownership check on every endpoint. Random UUIDs. Integration tests for cross-tenant access.</td><td>B-03</td></tr>
+        <tr><td class="id">T4</td><td>Stolen phone or token</td><td>Session history exposed</td><td>Tokens in Keychain or Keystore. Refresh rotation and server-side revocation.</td><td>B-01</td></tr>
+        <tr><td class="id">T5</td><td>Upload flooding or forged values</td><td>Service cost, corrupted aggregates</td><td>Idempotent client UUIDs. Server-side validation and bounds checks on every value (angles, views, likelihoods, counts).</td><td>B-02</td></tr>
+        <tr><td class="id">T6</td><td>False negative read as "safe", or a missed lift while out of view</td><td>Overconfidence, injury, liability</td><td>Copy rule (§08). Tracking-loss banner and flags. Disclaimer at onboarding. No load advice. Thresholds labeled provisional.</td><td>F-06</td></tr>
+        <tr><td class="id">T7</td><td>Pose model performs worse for some bodies, clothing or skin tones</td><td>Unequal accuracy and cue rates</td><td>Tier 2 stratifies and reports accuracy per subgroup; the likelihood gate prevents silent guessing; flags make poor tracking visible.</td><td>—</td></tr>
         <tr><td class="id">T8</td><td>Regulatory reclassification as a medical device</td><td>Launch blocked</td><td>Wellness and ergonomics claims only. No diagnose, treat, or prevent-disease language. Legal review before marketing copy goes out.</td><td>—</td></tr>
       </tbody>
     </table>
@@ -679,27 +688,29 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
 <section class="ch" id="ch-11" aria-labelledby="h-11">
   <p class="eyebrow"><b>CH11</b> · Validation protocol</p>
   <h2 id="h-11">Three tiers. The first one already passes.</h2>
-  <div class="callout warn"><strong>Status</strong><p>v1.0 had no validation protocol. Tier 1 is implemented and passing. Tiers 2 and 3 are <em>proposed</em> and have not run.</p></div>
+  <div class="callout warn"><strong>Status</strong><p>Tier 1 is implemented and passing. It tests the geometry after the pose model, on synthetic keypoints. It does not test the pose model or a real camera. Tiers 2 and 3 are <em>proposed</em> and have not run.</p></div>
 
   <h3>Tier 1: Synthetic bench (implemented)</h3>
-  <p class="prose">A physics-based generator produces body-frame accel and gyro for both sensors from scripted lifts. It adds Gaussian noise, ≈0.5–0.9°/s gyro bias, and up to 20° mounting misalignment. <code>npm test</code> runs 13 checks:</p>
+  <p class="prose">A 3-D stick-figure generator scripts lifts (trunk, knees, twist, side bend), projects the joints through a simulated phone camera in side or front view, and adds 2 px keypoint noise, 10 px depth noise, phone roll, frame-time jitter and dropouts. <code>dart test</code> in <code>packages/liftright_core</code> runs 30 checks, including:</p>
   <div class="tbl" role="region" aria-label="Bench test results" tabindex="0">
-    <span class="src">core/test/pipeline.test.js · 13/13 pass</span>
+    <span class="src">packages/liftright_core/test/pipeline_test.dart · 30/30 pass</span>
     <table>
       <thead><tr><th>Check</th><th>Pass criterion</th><th>Result</th></tr></thead>
       <tbody>
-        <tr><td>Calibration bias recovery</td><td>|error| &lt; 0.002 rad/s per axis</td><td class="num">pass</td></tr>
-        <tr><td>Calibration rejects a moving "static" window</td><td>quality.ok = false</td><td class="num">pass</td></tr>
-        <tr><td>60 s still stance with gyro bias</td><td>flexion, side &lt; 1.5°; twist &lt; 2°; 0 alerts</td><td class="num">pass</td></tr>
-        <tr><td>Hip hinge 70°/45°, every sample</td><td>flexion and inclination error &lt; 3°</td><td class="num">pass (max ≈1.8°)</td></tr>
-        <tr><td>Stoop 75°/20°</td><td>exactly 1 flexion alert, peak within ±3° of 55°</td><td class="num">pass</td></tr>
-        <tr><td>25° twist with bias, no magnetometer</td><td>peak within ±5°</td><td class="num">pass</td></tr>
-        <tr><td>15° lateral bend</td><td>peak within ±3°</td><td class="num">pass</td></tr>
-        <tr><td>Speed: 0.6 s vs 2.0 s descent</td><td>alert vs no alert</td><td class="num">pass</td></tr>
-        <tr><td>10-lift mixed session</td><td>10 reps counted</td><td class="num">pass</td></tr>
-        <tr><td>100 ms spike over threshold</td><td>0 alerts (debounce)</td><td class="num">pass</td></tr>
-        <tr><td>Refractory period</td><td>Reps 3 s apart give 2 alerts; reps close together give no more</td><td class="num">pass</td></tr>
-        <tr><td>Mount misalignment (20° heading, 12° tilt)</td><td>flexion within ±3.5°, spurious side &lt; 4°</td><td class="num">pass</td></tr>
+        <tr><td>Calibration: view, facing, roll</td><td>side and front classified; angled view, moving lifter and hidden body rejected</td><td class="num">pass</td></tr>
+        <tr><td>Standing still 30 s and 60 s</td><td>bend &lt; 3°, 0 cues, 0 reps (depth noise never triggers twist)</td><td class="num">pass</td></tr>
+        <tr><td>Side-view squat peak</td><td>bend within ±4°, knee flexion within ±8°</td><td class="num">pass</td></tr>
+        <tr><td>Phone rolled; lifter facing left</td><td>bend within ±4° in both</td><td class="num">pass</td></tr>
+        <tr><td>Front-view bend (foreshortening)</td><td>peak within ±7°</td><td class="num">pass</td></tr>
+        <tr><td>Stoop vs knees bent</td><td>stoop + bend cues for straight knees; stoop never claimed from the front</td><td class="num">pass</td></tr>
+        <tr><td>Twist 32° from depth, side and front</td><td>peak within ±7°; one-frame left/right swap doesn't spike it</td><td class="num">pass</td></tr>
+        <tr><td>Side bend 20° (front)</td><td>peak within ±4°, flagged</td><td class="num">pass</td></tr>
+        <tr><td>Speed: fast vs slow lift</td><td>cue vs no cue</td><td class="num">pass</td></tr>
+        <tr><td>10-lift session; 24–36 fps jitter</td><td>all reps counted, exposure bands filled</td><td class="num">pass</td></tr>
+        <tr><td>Debounce and refractory</td><td>100 ms spike gives no cue; quick repeats cue once</td><td class="num">pass</td></tr>
+        <tr><td>Tracking loss; view change</td><td>no cues while lost, rep abandoned, flags set</td><td class="num">pass</td></tr>
+        <tr><td>Disabled channels, slider clamps, 10 s ring buffer</td><td>as specified (S-01, F-08)</td><td class="num">pass</td></tr>
+        <tr><td>Summary JSON</td><td>round-trips and carries no keypoints or video</td><td class="num">pass</td></tr>
         <tr><td>NIOSH RWL reference values</td><td>23 kg ideal; AM = 1 − 0.0032A</td><td class="num">pass</td></tr>
       </tbody>
     </table>
@@ -707,24 +718,25 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
 
   <h3>Tier 2: Lab vs optical motion capture (proposed)</h3>
   <ol class="prose">
-    <li>n ≥ 20 adults, stratified by sex and BMI (≥3 per BMI tertile). Reflective marker clusters on T8 and S1 alongside the IMUs.</li>
-    <li>Tasks: hinge, stoop, and twist lifts at three speeds. Lateral reach. Plus a 60 s still stance next to a steel rack to check the no-magnetometer design.</li>
-    <li>Metrics: RMSE, Bland–Altman bias and 95% limits of agreement, ICC(2,1), and rep-count F1.</li>
+    <li>n ≥ 20 adults, stratified by sex, BMI tertile, and skin tone; tight and loose clothing. Reflective markers on the trunk and pelvis, phone on a tripod in side and front views, recorded at the same time.</li>
+    <li>Tasks: knees-bent, stoop and twisting lifts at three speeds; lateral reach; partial occlusion by a box; two lighting levels.</li>
+    <li>Metrics: RMSE, Bland–Altman bias and 95% limits of agreement, ICC(2,1), rep-count F1, share of frames tracked. <code>validation/</code> holds the analysis tool.</li>
   </ol>
   <div class="tbl" role="region" aria-label="Lab pass criteria" tabindex="0">
     <table><thead><tr><th>Metric</th><th>Method</th><th>Pass threshold</th></tr></thead>
       <tbody>
-        <tr><td>Lumbar flexion</td><td>Bland–Altman vs mocap</td><td class="num">LoA within ±3°</td></tr>
-        <tr><td>Lateral bend</td><td>Bland–Altman</td><td class="num">LoA within ±3°</td></tr>
-        <tr><td>Axial twist (peak per rep)</td><td>Bland–Altman</td><td class="num">LoA within ±5°</td></tr>
-        <tr><td>Sagittal speed (peak)</td><td>RMSE</td><td class="num">&lt; 10°/s</td></tr>
+        <tr><td>Trunk inclination (side view)</td><td>Bland–Altman vs mocap</td><td class="num">LoA within ±5°</td></tr>
+        <tr><td>Side bend (front view)</td><td>Bland–Altman</td><td class="num">LoA within ±5°</td></tr>
+        <tr><td>Axial twist (peak per rep)</td><td>Bland–Altman</td><td class="num">LoA within ±10°</td></tr>
+        <tr><td>Trunk speed (peak)</td><td>RMSE</td><td class="num">&lt; 20°/s</td></tr>
         <tr><td>Rep detection</td><td>F1 vs video annotation</td><td class="num">≥ 0.95</td></tr>
-        <tr><td>Alert latency</td><td>High-speed camera</td><td class="num">≤ 150 ms (p95)</td></tr>
+        <tr><td>Cue latency</td><td>High-speed camera</td><td class="num">≤ 300 ms (p95)</td></tr>
+        <tr><td>Subgroup gap</td><td>LoA width by subgroup</td><td class="num">no group &gt; 1.5× the best</td></tr>
       </tbody></table>
   </div>
 
   <h3>Tier 3: Field pilot, A-B-A (proposed, G6)</h3>
-  <p class="prose">One site, 20–30 volunteer workers, 5 weeks. Week 1 is baseline in quiet mode (no cues), which also sets the site's speed threshold. Weeks 2–4 have feedback on. Week 5 is washout in quiet mode. <strong>Primary outcome:</strong> change in the share of reps that cross flexion or twist thresholds, baseline against washout, to test retention rather than just compliance while cued. <strong>Secondary:</strong> wear time, a SUS usability score, perceived intrusiveness, and productivity (picks per hour must not drop more than 5%). Pre-register the protocol. Stopping rule: any adverse event pauses the pilot.</p>
+  <p class="prose">One site with fixed lifting stations, 20–30 volunteer workers, 5 weeks. Week 1 is baseline in quiet mode (no cues), which also sets the site's speed threshold. Weeks 2–4 have cues on. Week 5 is washout in quiet mode. <strong>Primary outcome:</strong> change in the share of reps that cross bend, stoop or twist thresholds, baseline against washout. <strong>Secondary:</strong> share of time tracked, a SUS usability score, perceived intrusiveness of the camera, and productivity (lifts per hour must not drop more than 5%). Pre-register the protocol. Stopping rule: any adverse event pauses the pilot.</p>
 </section>
 
 <!-- ===================== 12 RISKS / REFS ===================== -->
@@ -734,11 +746,14 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
   <div class="tbl" role="region" aria-label="Open risks" tabindex="0">
     <table><thead><tr><th>Risk</th><th>Why it matters</th><th>Next step</th></tr></thead>
       <tbody>
+        <tr><td>Pose-model accuracy on real lifts</td><td>Tier 1 tests the geometry, not the model. Loads, gloves, hi-vis and loose clothing may move keypoints.</td><td>Tier 2 against mocap, per subgroup</td></tr>
+        <tr><td>Depth (z) noise for twist</td><td>Twist may be too noisy to cue on some phones or views</td><td>Measure in Tier 2. Twist can be turned off; it's labeled approximate.</td></tr>
+        <tr><td>Occlusion and line of sight</td><td>Racks, boxes and co-workers block the view; lifts out of frame are missed</td><td>Tracking-loss flags; placement guidance; report tracked share</td></tr>
+        <tr><td>Real-device camera pipeline untested</td><td>Image rotation, front-camera mirroring and frame rate vary by phone</td><td>Device matrix test (3 Android, 2 iOS) before pilot</td></tr>
+        <tr><td>Hearing protection masks spoken cues</td><td>Cues not heard in loud sites</td><td>Screen backup; user's own headphones; measure in pilot</td></tr>
+        <tr><td>Battery and heat over long sessions</td><td>Continuous camera and inference drain the phone</td><td>Charger at the station; measure drain and thermal throttling</td></tr>
         <tr><td>Feedback may not change long-term behavior [R4]</td><td>This is the core value proposition</td><td>Tier 3 A-B-A primary outcome</td></tr>
-        <tr><td>Neutral-stance assumption for twist</td><td>Workers standing still while twisted would bias twist toward 0</td><td>Measure in Tier 2. Data-quality flag.</td></tr>
-        <tr><td>Clothing and sensor slip on thorax</td><td>Changes the mounting rotation mid-shift</td><td>F-06 slip detection. Test garment-integrated mounts.</td></tr>
-        <tr><td>Speed threshold has no universal value</td><td>Too many alerts or too few</td><td>Per-site P90 baseline</td></tr>
-        <tr><td>Unsourced v1.0 figures ("2 weeks", "1:10")</td><td>Credibility with judges and investors</td><td>Find primary sources or drop the figures</td></tr>
+        <tr><td>Speed threshold has no universal value</td><td>Too many cues or too few</td><td>Per-site P90 baseline</td></tr>
       </tbody></table>
   </div>
   <hr class="channel-divider">
@@ -749,7 +764,7 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
     <li id="r3">[R3] Saraceni N et al. To flex or not to flex? Is there a relationship between lumbar spine flexion during lifting and low back pain? A systematic review with meta-analysis. <em>JOSPT</em> 2020;50(3):121–130. doi:10.2519/jospt.2020.9218</li>
     <li id="r4">[R4] NIOSH-funded studies of real-time trunk-flexion feedback: lab study with construction tasks (Applied Ergonomics 2023) and 6-week field study in a distribution center. <a href="https://vtechworks.lib.vt.edu/items/daa908f8-da64-4df5-96ef-0cebf452409c">VTechWorks</a> · <a href="https://stacks.cdc.gov/view/cdc/229984">CDC Stacks</a></li>
     <li id="r5">[R5] ISO 11226:2000 <em>Ergonomics: Evaluation of static working postures</em>. Band values as reproduced in secondary literature; verify against the licensed text. <a href="https://standards.iteh.ai/catalog/standards/iso/0bd9cbcd-32e5-4fa3-94ca-5ff699c55588/iso-11226-2000">iteh.ai</a></li>
-    <li id="r6">[R6] Magnetic disturbance and IMU accuracy vs optical capture: CDC/NIOSH IMU validation reports. Transverse-plane RMSE up to 7.96° in a disturbed field. <a href="https://stacks.cdc.gov/view/cdc/231139">CDC Stacks</a> · <a href="https://arxiv.org/abs/2506.22907">MagShield (arXiv 2025)</a></li>
+    <li id="r6">[R6] Google ML Kit Pose Detection (BlazePose topology, 33 landmarks with x, y, z and in-frame likelihood). <a href="https://developers.google.com/ml-kit/vision/pose-detection">developers.google.com</a></li>
     <li id="r7">[R7] Marras WS et al. The role of dynamic three-dimensional trunk motion in occupationally-related low back disorders. <em>Spine</em> 1993;18(5):617–628.</li>
     <li id="r8">[R8] NIOSH Science Blog. Assessing lifting risk factors using wearable motion sensors (2020). <a href="https://www.cdc.gov/niosh/blogs/2020/sensors.html">cdc.gov</a></li>
     <li id="r9">[R9] Lind CM et al. Wearable motion capture and haptic feedback for postural load at work. <em>Sensors</em> 2020. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7660182">PMC7660182</a></li>
@@ -759,13 +774,12 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
 </section>
 
 <footer>
-  LiftRight PRD v1.1 · Draft for Review · 2026-12-18 · Reference implementation: <code>core/pipeline.js</code> (inlined below, MIT-style, no dependencies).
+  LiftRight PRD v2.0 · Draft for Review · 2026-12-19 · Replay data: <code>packages/liftright_core/tool/export_demo.dart</code> (inlined below). Supersedes v1.1 (dual IMU).
 </footer>
 </div>
 </main>
 
-<script>/*__CORE__*/</script>
-<script>/*__SYNTH__*/</script>
+<script id="demo-data" type="application/json">/*__DEMO__*/</script>
 <script>
 (function () {
   'use strict';
@@ -796,110 +810,156 @@ fire if |x| &gt; thr for ≥ 200 ms; clear if |x| &lt; 0.9·thr; refractory 2 s<
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   links.forEach((a) => a.addEventListener('click', () => history.replaceState(null, '', a.getAttribute('href'))));
 
-  // ---- live scope ----
-  const core = window.LiftRightCore, synth = window.LiftRightSynth;
-  const cv = document.getElementById('sc-canvas');
-  if (!core || !synth || !cv) return;
-  const ctx = cv.getContext('2d');
-  const FS = 100, WINDOW_S = 10;
-  const STYLES = {
-    hinge: () => ({ thoraxPeak: 65, pelvisPeak: 42, descendS: 1.4, ascendS: 1.4 }),
-    stoop: () => ({ thoraxPeak: 75, pelvisPeak: 18, descendS: 1.3, ascendS: 1.3 }),
-    twist: () => ({ thoraxPeak: 55, pelvisPeak: 35, twistPeak: 28, lateralPeak: 6 }),
-    fast: () => ({ thoraxPeak: 65, pelvisPeak: 40, descendS: 0.55, ascendS: 0.55 }),
-    mixed: (i) => [STYLES.hinge(), STYLES.stoop(), STYLES.twist(), STYLES.fast(), { thoraxPeak: 45, pelvisPeak: 25, lateralPeak: 14 }][i % 5],
-  };
-  let style = 'hinge', bias = true, paused = false;
-  let data, idx, pipe, hist, alertCount, k = 0;
+  // ---- replay scope ----
+  let demo;
+  try { demo = JSON.parse(document.getElementById('demo-data').textContent); } catch (e) { return; }
+  const cv = document.getElementById('sc-canvas'), sk = document.getElementById('sc-skel');
+  if (!demo || !cv || !sk) return;
+  const ctx = cv.getContext('2d'), sctx = sk.getContext('2d');
+  const TH = demo.thresholds, LM = demo.landmarks;
+  const L = Object.fromEntries(LM.map((n, i) => [n, i]));
+  const BONES = [['leftShoulder', 'rightShoulder'], ['leftHip', 'rightHip'], ['leftShoulder', 'leftHip'], ['rightShoulder', 'rightHip'],
+    ['leftHip', 'leftKnee'], ['leftKnee', 'leftAnkle'], ['rightHip', 'rightKnee'], ['rightKnee', 'rightAnkle']];
+  const WINDOW_S = 10;
   const leds = Object.fromEntries([...document.querySelectorAll('.led')].map((l) => [l.dataset.ch, l]));
   const log = document.getElementById('sc-log');
+  const scen = document.getElementById('sc-scen');
+  let cur, box, idx, hist, alertCount, repCount, paused = false;
 
-  function reset() {
-    const lifts = Array.from({ length: 8 }, (_, i) => Object.assign(STYLES[style](i), { restS: 1.2 }));
-    const sc = synth.script(lifts, 1.5);
-    const opts = { seed: 11 + k++, thoraxBias: bias ? [0.012, -0.008, 0.015] : [0, 0, 0], pelvisBias: bias ? [-0.01, 0.006, -0.011] : [0, 0, 0], thoraxMount: [8, 6, -3], pelvisMount: [-6, -4, 3] };
-    data = synth.generate(sc.at, sc.total + 1, FS, opts);
-    const rec = synth.calibrationRecording(opts);
-    const cal = {
-      thorax: core.calibrateSensor(rec.static.map((s) => s.thorax), rec.bend.map((s) => s.thorax)),
-      pelvis: core.calibrateSensor(rec.static.map((s) => s.pelvis), rec.bend.map((s) => s.pelvis)),
-    };
-    document.getElementById('sc-cal').textContent = cal.thorax.quality.ok && cal.pelvis.quality.ok ? 'ok · heading ✓' : 'retry';
-    pipe = core.createPipeline({}, cal);
-    idx = 0; hist = []; alertCount = 0;
+  demo.scenarios.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = s.label + (s.view === 'front' ? ' · front' : ''); b.dataset.id = s.id;
+    b.setAttribute('aria-pressed', String(i === 0));
+    b.addEventListener('click', () => {
+      scen.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      load(s);
+    });
+    scen.append(b);
+  });
+
+  function load(s) {
+    cur = s;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const f of s.frames) for (let j = 0; j < f.k.length; j += 2) {
+      x0 = Math.min(x0, f.k[j]); x1 = Math.max(x1, f.k[j]); y0 = Math.min(y0, f.k[j + 1]); y1 = Math.max(y1, f.k[j + 1]);
+    }
+    box = { x0, x1, y0: y0 - 60, y1 };
+    idx = 0; hist = []; alertCount = 0; repCount = 0;
     log.innerHTML = '';
+    document.getElementById('sc-view').textContent = s.view;
     document.getElementById('sc-reps').textContent = '0';
     document.getElementById('sc-alerts').textContent = '0';
+    document.getElementById('sc-note').textContent = s.note;
+    leds.lateral.classList.toggle('na', s.view !== 'front');
+    leds.stoop.classList.toggle('na', s.view !== 'side');
   }
 
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function fit(c) {
+    const dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    return [w, h];
+  }
 
-  function draw() {
-    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+  function drawSkeleton(f) {
+    const [w, h] = fit(sk);
+    if (!f) return;
+    const bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+    const s = Math.min((w - 24) / bw, (h - 24) / bh);
+    const ox = (w - bw * s) / 2 - box.x0 * s, oy = (h - bh * s) / 2 - box.y0 * s;
+    const P = (n) => [f.k[2 * L[n]] * s + ox, f.k[2 * L[n] + 1] * s + oy];
+    const cueing = f.on.length > 0;
+    sctx.strokeStyle = css('--line'); sctx.lineWidth = 1;
+    const gy = Math.max(P('leftAnkle')[1], P('rightAnkle')[1]) + 4;
+    sctx.beginPath(); sctx.moveTo(8, gy); sctx.lineTo(w - 8, gy); sctx.stroke();
+    if (!f.tr) { sctx.fillStyle = css('--warn'); sctx.font = '12px ' + css('--font-mono'); sctx.fillText('Step back into view', 10, 18); }
+    const trunk = f.on.length > 0; // every channel, stoop included, is about the trunk
+    sctx.lineCap = 'round';
+    for (const [a, b] of BONES) {
+      const legs = b.includes('Knee') || b.includes('Ankle');
+      sctx.strokeStyle = (legs && f.on.includes('stoop')) || (!legs && trunk) ? css('--error') : css('--accent');
+      sctx.lineWidth = 3;
+      const [x1, y1] = P(a), [x2, y2] = P(b);
+      sctx.beginPath(); sctx.moveTo(x1, y1); sctx.lineTo(x2, y2); sctx.stroke();
+    }
+    const [nx, ny] = P('nose');
+    sctx.fillStyle = css('--accent'); sctx.beginPath(); sctx.arc(nx, ny, 7, 0, Math.PI * 2); sctx.fill();
+    for (const n of LM) { const [x, y] = P(n); sctx.fillStyle = css('--text'); sctx.beginPath(); sctx.arc(x, y, 2.5, 0, Math.PI * 2); sctx.fill(); }
+    if (cueing) { sctx.strokeStyle = css('--error'); sctx.lineWidth = 3; sctx.strokeRect(1.5, 1.5, w - 3, h - 3); }
+  }
+
+  function drawTraces() {
+    const [w, h] = fit(cv);
     const line = css('--line'), acc = css('--accent'), muted = css('--muted');
-    // graticule 10x8
     ctx.strokeStyle = line; ctx.lineWidth = 1;
     for (let i = 1; i < 10; i++) { const x = Math.round(w * i / 10) + .5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let i = 1; i < 8; i++) { const y = Math.round(h * i / 8) + .5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-    const yMin = -20, yMax = 70;
+    const yMin = -5, yMax = 80;
     const Y = (v) => h - (Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin) * h;
-    const cfg = pipe.config;
+    const lines = [[TH.flexion, 'bend ' + TH.flexion + '°'], [TH.twist, 'twist ' + TH.twist + '°'], [TH.speed / 3, 'speed ' + TH.speed + '°/s']];
+    if (cur.view === 'front') lines.push([TH.lateral, 'side ' + TH.lateral + '°']);
     ctx.setLineDash([5, 4]); ctx.strokeStyle = acc; ctx.globalAlpha = .7;
-    [[cfg.flexionThresholdDeg, 'flex 30°'], [cfg.twistThresholdDeg, 'twist 15°'], [cfg.lateralThresholdDeg, 'side 10°'], [cfg.speedThresholdDps / 2, 'speed 90°/s']].forEach(([v, l]) => {
+    ctx.font = '11px ' + css('--font-mono');
+    for (const [v, l] of lines) {
       ctx.beginPath(); ctx.moveTo(0, Y(v) + .5); ctx.lineTo(w, Y(v) + .5); ctx.stroke();
-      ctx.fillStyle = acc; ctx.font = '11px ' + css('--font-mono'); ctx.fillText(l, w - 80, Y(v) - 3);
-    });
+      ctx.fillStyle = acc; ctx.fillText(l, w - 92, Y(v) - 3);
+    }
     ctx.setLineDash([]); ctx.globalAlpha = 1;
     ctx.fillStyle = muted; ctx.fillText('0°', 4, Y(0) - 3);
-    const N = WINDOW_S * FS, start = Math.max(0, hist.length - N);
+    const N = WINDOW_S * cur.fps, start = Math.max(0, hist.length - N);
     const X = (i) => (i - start) / N * w;
-    const series = [['flexion', css('--ch-flex'), 1, 2], ['twist', css('--ch-asym'), 1, 2], ['lateral', css('--ch-asym'), 1, 1], ['speed', css('--ch-speed'), 1 / 2, 1.5]];
-    for (const [key, col, sc, lw] of series) {
-      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = key === 'lateral' ? .55 : 1;
+    const series = [['truth', muted, 1, 1, [3, 3]], ['f', css('--ch-flex'), 1, 2], ['tw', css('--ch-asym'), 1, 2], ['la', css('--ch-asym'), 1, 1], ['sp', css('--ch-speed'), 1 / 3, 1.5]];
+    for (const [key, col, sc, lw, dash] of series) {
+      if (key === 'la' && cur.view !== 'front') continue;
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = key === 'la' ? .55 : 1; ctx.setLineDash(dash || []);
       ctx.beginPath();
-      for (let i = start; i < hist.length; i++) { const v = key === 'twist' || key === 'lateral' ? Math.abs(hist[i][key]) : hist[i][key] * sc; i === start ? ctx.moveTo(X(i), Y(v)) : ctx.lineTo(X(i), Y(v)); }
+      for (let i = start; i < hist.length; i++) {
+        const raw = hist[i][key] ?? 0;
+        const v = key === 'tw' || key === 'la' ? Math.abs(raw) : raw * sc;
+        i === start ? ctx.moveTo(X(i), Y(v)) : ctx.lineTo(X(i), Y(v));
+      }
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+
+  function onFrame(f) {
+    hist.push(f); if (hist.length > 1500) hist.splice(0, 500);
+    for (const ch in leds) leds[ch].classList.toggle('on', f.on.includes(ch));
+    if (f.al) { alertCount += f.al.length; document.getElementById('sc-alerts').textContent = alertCount; }
+    if (f.rep) {
+      const r = cur.reps.find((x) => x.index === f.rep);
+      if (!r) return;
+      repCount++;
+      document.getElementById('sc-reps').textContent = repCount;
+      const p = r.peak, n = (v) => v == null ? '—' : Math.round(v);
+      const extra = cur.view === 'front' ? ' · side ' + n(p.lateral) + '°' : ' · knees ' + n(p.kneeFlexion) + '°';
+      const row = document.createElement('div');
+      row.innerHTML = `<b>rep ${r.index}</b> ${(r.durationMs / 1000).toFixed(1)}s · bend ${n(p.flexion)}° · twist ${n(p.twist)}°${extra} · speed ${n(p.speed)}°/s · ${r.flags.length ? '<span style="color:var(--error)">' + r.flags.join(', ') + '</span>' : 'within thresholds'}`;
+      log.prepend(row);
+    }
   }
 
   let last = performance.now(), acc = 0;
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!paused) {
-      acc += dt * FS;
+      acc += dt * cur.fps;
       while (acc >= 1) {
         acc -= 1;
-        if (idx >= data.length) reset();
-        const d = data[idx++];
-        const f = pipe.push(d.thorax, d.pelvis);
-        hist.push(f); if (hist.length > 3000) hist.splice(0, 1000);
-        for (const ch in leds) leds[ch].classList.toggle('on', !!f.active[ch]);
-        if (f.alerts.length) { alertCount += f.alerts.length; document.getElementById('sc-alerts').textContent = alertCount; }
-        if (f.rep) {
-          const r = f.rep, p = r.peak;
-          document.getElementById('sc-reps').textContent = f.repCount;
-          const row = document.createElement('div');
-          row.innerHTML = `<b>rep ${r.index}</b> ${(r.durationMs / 1000).toFixed(1)}s · incl ${p.inclination.toFixed(0)}° · flex ${p.flexion.toFixed(0)}° · twist ${p.twist.toFixed(0)}° · side ${p.lateral.toFixed(0)}° · speed ${p.speed.toFixed(0)}°/s · ${r.flags.length ? '<span style="color:var(--error)">' + r.flags.join(', ') + '</span>' : 'within thresholds'}`;
-          log.prepend(row);
-        }
+        if (idx >= cur.frames.length) load(cur);
+        onFrame(cur.frames[idx++]);
       }
     }
-    draw();
+    drawSkeleton(hist[hist.length - 1]);
+    drawTraces();
     requestAnimationFrame(frame);
   }
 
-  document.querySelectorAll('[data-style]').forEach((b) => b.addEventListener('click', () => {
-    style = b.dataset.style;
-    document.querySelectorAll('[data-style]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    reset();
-  }));
-  document.getElementById('sc-bias').addEventListener('change', (e) => { bias = e.target.checked; reset(); });
   document.getElementById('sc-pause').addEventListener('click', (e) => { paused = !paused; e.target.setAttribute('aria-pressed', String(paused)); e.target.textContent = paused ? 'Resume' : 'Pause'; });
-  reset();
+  load(demo.scenarios[0]);
+  if (reduce) { paused = true; const b = document.getElementById('sc-pause'); b.textContent = 'Resume'; b.setAttribute('aria-pressed', 'true'); for (let i = 0; i < 120 && i < cur.frames.length; i++) onFrame(cur.frames[idx++]); }
   requestAnimationFrame(frame);
 })();
 </script>

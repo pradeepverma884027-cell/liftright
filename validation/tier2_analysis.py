@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LiftRight Tier 2 validation: LiftRight IMU vs optical motion capture.
+"""LiftRight Tier 2 validation: LiftRight (phone camera) vs optical motion capture.
 
 Standard library only (no numpy/scipy) so it runs on any lab machine.
 
@@ -7,18 +7,20 @@ Inputs (CSV, header row required)
 ---------------------------------
 angles.csv   participant,t,channel,liftright,reference
              channel in {flexion, lateral, twist, speed}; t in seconds.
-             Both systems resampled onto the same time base (e.g. 100 Hz).
+             Both systems resampled onto the same time base (e.g. 30 Hz).
+             lateral comes from front-view recordings only; a missing
+             channel is skipped, not failed.
 reps.csv     participant,source,start,end
              source in {reference, liftright}. Reference = video annotation.
 
-What it computes (acceptance criteria from PRD v1.1 §11)
+What it computes (acceptance criteria from PRD v2.0 §11)
 --------------------------------------------------------
 flexion, lateral : repeated-measures Bland-Altman on all samples
                    (Bland & Altman 2007, method for multiple observations per
                    subject; naive LoA would be too narrow). Pass if both 95%
-                   limits of agreement lie within +-3 deg.
-twist            : Bland-Altman on per-rep PEAK |twist|. Pass if LoA within +-5.
-speed            : RMSE of per-rep peak |sagittal speed|. Pass if < 10 deg/s.
+                   limits of agreement lie within +-5 deg.
+twist            : Bland-Altman on per-rep PEAK |twist|. Pass if LoA within +-10.
+speed            : RMSE of per-rep peak |sagittal speed|. Pass if < 20 deg/s.
 rep detection    : F1 of LiftRight reps vs reference (one-to-one matching,
                    temporal overlap >= 50% of the reference rep). Pass >= 0.95.
 All channels     : ICC(2,1) (two-way random, absolute agreement, single
@@ -43,10 +45,10 @@ import sys
 from collections import defaultdict
 
 CRITERIA = {
-    "flexion": ("loa", 3.0),
-    "lateral": ("loa", 3.0),
-    "twist": ("loa", 5.0),
-    "speed": ("rmse", 10.0),
+    "flexion": ("loa", 5.0),
+    "lateral": ("loa", 5.0),
+    "twist": ("loa", 10.0),
+    "speed": ("rmse", 20.0),
 }
 MIN_PARTICIPANTS = 20
 F1_TARGET = 0.95
@@ -390,7 +392,7 @@ def make_demo(outdir, n=20, seed=7):
             drift = {c: 0.0 for c in CRITERIA}
             for k in range(int(t * 100)):
                 tt = k / 100
-                for c in drift:  # slow, correlated error like real IMU drift
+                for c in drift:  # slow, correlated error (e.g. keypoint bias from clothing)
                     drift[c] = 0.995 * drift[c] + rng.gauss(0, 0.1)
                 fl = lat = tw = sp = 0.0
                 for (s, e, d, w, l) in reps:

@@ -1,10 +1,10 @@
 {
   "name": "liftright",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "LiftRight: deterministic dual-IMU lifting-form pipeline (reference implementation) and PRD web report",
+  "description": "LiftRight PRD web report build (camera-only lifting-form coach)",
   "scripts": {
-    "test": "node --test core/test/*.test.js",
+    "demo-data": "cd packages/liftright_core && dart run tool/export_demo.dart > ../../report/demo_sessions.json",
     "build": "node report/build.mjs"
   },
   "license": "UNLICENSED"

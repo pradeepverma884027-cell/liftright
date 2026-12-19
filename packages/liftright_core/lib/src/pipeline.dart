@@ -280,15 +280,18 @@ class PosePipeline {
       }
       _peak.twist = math.max(_peak.twist, _twist.abs());
       _peak.speed = math.max(_peak.speed, _speed.abs());
-      if (_lat != null)
+      if (_lat != null) {
         _peak.lateral = math.max(_peak.lateral ?? 0, _lat!.abs());
+      }
       if (_chFlex.active && cfg.flexionEnabled) _flags.add(Channel.flexion);
       if (_chTwist.active && cfg.asymmetryEnabled) _flags.add(Channel.twist);
-      if (_chLat.active && cfg.asymmetryEnabled && canMeasureLateral)
+      if (_chLat.active && cfg.asymmetryEnabled && canMeasureLateral) {
         _flags.add(Channel.lateral);
+      }
       if (_chSpeed.active && cfg.speedEnabled) _flags.add(Channel.speed);
-      if (_chStoop.active && cfg.stoopEnabled && canMeasureStoop)
+      if (_chStoop.active && cfg.stoopEnabled && canMeasureStoop) {
         _flags.add(Channel.stoop);
+      }
       if (flex < cfg.repEndDeg) {
         final duration = t - _repStart;
         _inRep = false;

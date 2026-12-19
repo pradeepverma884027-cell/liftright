@@ -1,7 +1,7 @@
 # Tier 2 validation analysis (PRD §11)
 
 `tier2_analysis.py` compares LiftRight against optical motion capture and video
-rep annotation, and checks the PRD v1.1 acceptance criteria. It uses only the
+rep annotation, and checks the PRD v2.0 acceptance criteria (phone camera vs mocap). It uses only the
 Python standard library.
 
 ```bash
@@ -12,10 +12,10 @@ python3 -m unittest discover -s validation/test
 
 | Criterion | Method | Target |
 |---|---|---|
-| Lumbar flexion | Repeated-measures Bland–Altman, all samples | 95 % LoA within ±3° |
-| Lateral bend | Repeated-measures Bland–Altman, all samples | 95 % LoA within ±3° |
-| Axial twist | Bland–Altman on per-rep peak | 95 % LoA within ±5° |
-| Sagittal speed | RMSE on per-rep peak | < 10 °/s |
+| Trunk inclination (bend) | Repeated-measures Bland–Altman, all samples | 95 % LoA within ±5° |
+| Side bend (front view) | Repeated-measures Bland–Altman, all samples | 95 % LoA within ±5° |
+| Axial twist | Bland–Altman on per-rep peak | 95 % LoA within ±10° |
+| Trunk speed | RMSE on per-rep peak | < 20 °/s |
 | Rep detection | F1 vs video annotation (one-to-one, ≥ 50 % overlap) | ≥ 0.95 |
 | All channels | ICC(2,1) on per-rep peaks (reported) | — |
 | Study size | Participants | n ≥ 20, otherwise "UNDERPOWERED" and never a pass |
@@ -26,6 +26,8 @@ Method notes:
 - Taking the max of noisy samples biases per-rep peaks upward. Both streams are smoothed identically (50 ms by default, `--peak-smooth`) before peak extraction.
 - `--align-max-lag` corrects a per-participant clock offset by cross-correlating flexion.
 - ICC is checked against the Shrout & Fleiss (1979) worked example in the tests.
+
+A channel missing from the input (side bend from side-view recordings) is skipped.
 
 Input format: see the docstring at the top of `tier2_analysis.py`.
 

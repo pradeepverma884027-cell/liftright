@@ -12,10 +12,12 @@ class NioshResult {
   String get label {
     final li = liftingIndex;
     if (li == null) return 'Enter a load to estimate the Lifting Index';
-    if (li <= 1)
+    if (li <= 1) {
       return 'Lifting Index ${li.toStringAsFixed(2)}: at or below the NIOSH reference';
-    if (li <= 3)
+    }
+    if (li <= 3) {
       return 'Lifting Index ${li.toStringAsFixed(2)}: elevated exposure';
+    }
     return 'Lifting Index ${li.toStringAsFixed(2)}: high exposure';
   }
 }

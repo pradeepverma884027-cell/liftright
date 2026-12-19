@@ -141,15 +141,17 @@ class PoseCalibration {
       hRatio.add((lh - rh).length2d / len);
       twists.add(axialTwistDeg(ls, rs, lh, rh));
       final nose = f.lm[Lm.nose];
-      if (nose != null && nose.likelihood >= cfg.minLikelihood)
+      if (nose != null && nose.likelihood >= cfg.minLikelihood) {
         noseSide.add(nose.x - sm.x);
+      }
       likes
           .add(trunkLandmarks.map((l) => f.lm[l]!.likelihood).reduce(math.min));
     }
     final problems = <CalibrationProblem>[];
     final lenMed = _median(lengths);
-    if (_sd(angles) > 3 || _sd(lengths) / lenMed > 0.05)
+    if (_sd(angles) > 3 || _sd(lengths) / lenMed > 0.05) {
       problems.add(CalibrationProblem.notStill);
+    }
     final upright = _median(angles);
     if (upright.abs() > 20) problems.add(CalibrationProblem.notUpright);
     final ratio = _median(sRatio);

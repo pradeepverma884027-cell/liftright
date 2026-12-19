@@ -50,16 +50,17 @@ The app is launched from `liftright_flutter/lib/driver.dart`, which starts the F
 
 ## About LiftRight
 
-LiftRight is a real-time lifting-form coach. Two IMUs (thorax T8, pelvis S1) stream 100 Hz data over BLE to the app. The app runs a deterministic pipeline (no ML) and gives haptic cues for lumbar flexion, twist, side bend and bending speed. The PRD is `../dist/LiftRight_PRD_v1.1.html`.
+LiftRight is a real-time lifting-form coach that uses only the phone camera. ML Kit pose detection (on device, stream mode) gives keypoints; a deterministic pipeline turns them into forward bend, stoop, twist, side bend and bending speed, and the app speaks short cues. There is no custom hardware. The PRD is `../dist/LiftRight_PRD_v2.0.html`.
 
-- **Signal processing** lives in `../packages/liftright_core` (pure Dart, shared). Don't duplicate math in the app or the server. Keep it in step with `../core/pipeline.js` and the golden packet in `../firmware/test/protocol_test.cpp`.
+- **Pose geometry** lives in `../packages/liftright_core` (pure Dart, shared). Don't duplicate math in the app or the server. After changing it, regenerate the report's replay data (`npm run demo-data && npm run build` at the repo root).
 - **Privacy rules (enforced, tested):**
-  - Raw IMU data never leaves the phone. The server stores summaries only.
+  - Camera frames are processed in memory and dropped. Never save, display elsewhere or upload an image. Only keypoints leave `lib/pose/camera_pose_source.dart`.
+  - The server stores session summaries only: no images, no keypoint streams.
   - Every endpoint requires login and scopes rows to `session.authenticated.userIdentifier`.
   - Team aggregates need k ≥ 5 opted-in members.
   - Share and join codes are stored only as SHA-256 hashes.
   - Uploads are idempotent on a client UUID.
 - **Copy rule:** never write "safe", "good lift" or "correct form". Write "within your thresholds". Never advise on load weight.
 - **Server:** endpoints are in `liftright_server/lib/src/endpoints/` (liftSession, account, share, team); guards and the rate limiter in `lib/src/util/guard.dart`; retention in `lib/src/util/retention.dart`. Integration tests are in `test/integration/liftright_test.dart`.
-- **App:** `liftright_flutter/lib/` holds `state/app_state.dart` (AppState, SessionController), `sensors/` (BLE and simulated sources), `services/` (feedback, local store, sync queue, PDF, background), `screens/` and `widgets/scope_widgets.dart`. Pairing offers "Simulated sensors", so the whole flow runs without hardware.
+- **App:** `liftright_flutter/lib/` holds `state/app_state.dart` (AppState, SessionController), `pose/` (PoseSource interface, camera source behind a conditional import so web builds without ML Kit, simulated demo source), `services/` (cues, local store, sync queue, PDF), `screens/` (setup, live, summary, history, settings, account) and `widgets/`. Demo mode in Settings runs the whole flow without a camera.
 - Optional endpoint parameters are nullable (`int? limit`), not defaulted, because generated test tools make defaulted parameters required.
