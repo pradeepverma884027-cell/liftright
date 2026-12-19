@@ -49,6 +49,11 @@ android {
 
     buildTypes {
         release {
+            // No R8 shrinking: plugins such as ML Kit and CameraX load classes
+            // by name, and a shrunk build that crashes on a phone can't be
+            // diagnosed from here. Re-enable with tested keep rules later.
+            isMinifyEnabled = false
+            isShrinkResources = false
             // Release builds on Serverpod Cloud are signed with the release
             // signing config. Everywhere else, the debug keys are used so
             // `flutter run --release` works.
